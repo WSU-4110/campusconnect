@@ -1,0 +1,12 @@
+{
+  "name": "CampusConnect Dev",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspace",
+  "extensions": [
+    "ms-vscode.vscode-typescript-next",
+    "bmewburn.vscode-intelephense-client"
+  ],
+  "forwardPorts": [8080, 3306, 19006],
+  "postCreateCommand": "npm install -g @expo/cli"
+}

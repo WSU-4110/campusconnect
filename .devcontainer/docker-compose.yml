@@ -1,0 +1,30 @@
+version: '3.8'
+services:
+  app:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ../:/workspace:cached
+    ports:
+      - "8080:80"
+      - "19006:19006"
+    depends_on:
+      - db
+    
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: yourpasswordhere
+      MYSQL_DATABASE: campusconnect_db
+      MYSQL_USER: campususer
+      MYSQL_PASSWORD: default
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../database/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+volumes:
+  mysql-data:
+
