@@ -1,4 +1,7 @@
 <?php
+header("Access-Control-Allow-Origin: *");  // allow any origin
+header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type, Authorization");
 header("Content-Type: application/json; charset=UTF-8");
 
 require_once __DIR__ . '/../config/database.php';  // adjust path if needed
