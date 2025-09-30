@@ -1,37 +1,63 @@
 <?php
-header("Access-Control-Allow-Origin: *");  // allow any origin
+// --- CORS ---
+header("Access-Control-Allow-Origin: http://localhost:3000");
 header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type, Authorization");
 header("Content-Type: application/json; charset=UTF-8");
 
-require_once __DIR__ . '/../config/database.php';  // adjust path if needed
+// Handle preflight
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit;
+}
+
+require_once __DIR__ . '/../config/database.php';
 
 $dbClass = new Database();
 $conn = $dbClass->getConnection();
 
 if (!$conn) {
     http_response_code(500);
-    echo json_encode(["error" => "DB connection failed"]);
+    echo json_encode(["success" => false, "error" => "DB connection failed"]);
     exit;
 }
 
 try {
-    // Adjust `status = 'active'` if your schema uses different value
-    $stmt = $conn->prepare("SELECT id, user_id, title, description, price, campus_location, created_at FROM listings WHERE status = :status ORDER BY created_at DESC");
-    $activeStatus = 'active';  
-    $stmt->bindParam(':status', $activeStatus);
-    $stmt->execute();
-    
-    $listings = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (isset($_GET['id'])) {
+        // --- Single listing ---
+        $stmt = $conn->prepare(
+            "SELECT id, user_id, title, description, price, campus_location, created_at
+             FROM listings
+             WHERE id = :id AND status = 'active'"
+        );
+        $stmt->bindParam(':id', $_GET['id'], PDO::PARAM_INT);
+        $stmt->execute();
+        $listing = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    // Wrap them in a data envelope
-    $response = [
-        "success" => true,
-        "data" => $listings,
-        "count" => count($listings)
-    ];
+        if ($listing) {
+            echo json_encode($listing, JSON_PRETTY_PRINT);
+        } else {
+            http_response_code(404);
+            echo json_encode(["success" => false, "error" => "Listing not found"]);
+        }
 
-    echo json_encode($response, JSON_PRETTY_PRINT);
+    } else {
+        // --- All listings ---
+        $stmt = $conn->prepare(
+            "SELECT id, user_id, title, description, price, campus_location, created_at
+             FROM listings
+             WHERE status = 'active'
+             ORDER BY created_at DESC"
+        );
+        $stmt->execute();
+        $listings = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        echo json_encode([
+            "success" => true,
+            "data" => $listings,
+            "count" => count($listings)
+        ], JSON_PRETTY_PRINT);
+    }
 
 } catch (PDOException $e) {
     http_response_code(500);
