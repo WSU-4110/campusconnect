@@ -74,7 +74,7 @@ function Listings() {
             >
               <h3 style={{ margin: "0 0 10px 0" }}>{item.title}</h3>
               <p style={{ fontWeight: "bold", color: "#2c7" }}>
-                ${item.price}
+                {parseFloat(item.price) === 0 ? "Free" : `$${item.price}`}
               </p>
               <p style={{ color: "#555", fontSize: "14px" }}>
                 {item.description}
@@ -111,13 +111,18 @@ function CreateListing() {  // Function Handles Listing Creation
     setSubmitting(true);
     setError("");
 
+    const submitData = {
+      ...formData,
+      price: formData.price === "" ? "0.00" : formData.price
+    };
+
     try {
       const response = await fetch("http://localhost:8080/api/create_listing.php", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(submitData),
       });
 
       const data = await response.json();
@@ -162,7 +167,6 @@ function CreateListing() {  // Function Handles Listing Creation
             value={formData.title}
             onChange={handleChange}
             required
-            placeholder="e.g., Used MacBook Pro"
             style={{
               width: "100%",
               padding: "10px",
@@ -182,7 +186,6 @@ function CreateListing() {  // Function Handles Listing Creation
             value={formData.description}
             onChange={handleChange}
             required
-            placeholder="Describe your item..."
             rows="4"
             style={{
               width: "100%",
@@ -197,17 +200,15 @@ function CreateListing() {  // Function Handles Listing Creation
 
         <div>
           <label style={{ display: "block", marginBottom: "5px", fontWeight: "bold" }}>
-            Price ($) *
+            Price ($)
           </label>
           <input
             type="number"
             name="price"
             value={formData.price}
             onChange={handleChange}
-            required
             min="0"
             step="1"
-            placeholder="Number Greater Than 0"
             style={{
               width: "100%",
               padding: "10px",
@@ -304,7 +305,7 @@ function ListingDetail() {
   return (
     <div style={{ padding: "20px" }}>
       <h2>{listing.title}</h2>
-      <p><strong>Price:</strong> ${listing.price}</p>
+      <p><strong>Price:</strong> {parseFloat(listing.price) === 0 ? "Free" : `$${listing.price}`}</p>
       <p>{listing.description}</p>
       <p><strong>Location:</strong> {listing.campus_location}</p>
       <Link to="/">⬅ Back to Listings</Link>
