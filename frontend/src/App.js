@@ -8,15 +8,53 @@ import {
   useNavigate,
 } from "react-router-dom";
 
+// Simple auth guard: requires localStorage flag set by /auth pages
+function RequireAuth({ children }) {
+  const isAuthed = typeof window !== 'undefined' && localStorage.getItem('cc_auth') === '1';
+  if (isAuthed) return children;
+  const loginUrl = getLoginUrl();
+  // Cross-origin redirect to static login page, preserving target
+  window.location.assign(loginUrl);
+  return null;
+}
+
+function getLoginUrl() {
+  const redirect = encodeURIComponent(window.location.href);
+  // Serve auth from CRA public directory (same origin)
+  return `/auth/login.html?redirect=${redirect}`;
+}
+
+// Lightweight client-side cache for listings to reduce refetch delays
+let LISTINGS_CACHE = null;
+let LISTINGS_CACHE_AT = 0;
+const LISTINGS_CACHE_TTL = 30000; // 30s
+
+function logout() {
+  try {
+    localStorage.removeItem('cc_auth');
+    localStorage.removeItem('cc_user_email');
+  } catch {}
+  window.location.assign('/auth/login.html');
+}
+
 function Listings() {
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const now = Date.now();
+    if (LISTINGS_CACHE && now - LISTINGS_CACHE_AT < LISTINGS_CACHE_TTL) {
+      setListings(LISTINGS_CACHE);
+      setLoading(false);
+      return;
+    }
     fetch("http://localhost:8080/api/listings.php")
       .then((res) => res.json())
       .then((data) => {
-        setListings(data.data || data || []);
+        const items = data.data || data || [];
+        setListings(items);
+        LISTINGS_CACHE = items;
+        LISTINGS_CACHE_AT = Date.now();
         setLoading(false);
       })
       .catch((err) => {
@@ -60,6 +98,21 @@ function Listings() {
           >
             Manage Listings
           </Link>
+          <button
+            onClick={logout}
+            style={{
+              backgroundColor: "#6c757d",
+              color: "white",
+              padding: "12px 24px",
+              borderRadius: "8px",
+              border: "none",
+              fontWeight: "bold",
+              fontSize: "16px",
+              cursor: "pointer",
+            }}
+          >
+            Logout
+          </button>
         </div>
       </div>
 
@@ -145,6 +198,8 @@ function CreateListing() {  // Function Handles Listing Creation
 
       if (data.success) {
         alert("Listing created successfully!");
+        // Invalidate listings cache so home refreshes quickly with new item
+        LISTINGS_CACHE = null; LISTINGS_CACHE_AT = 0;
         navigate("/");
       } else {
         setError(data.error || "Failed to create listing");
@@ -346,6 +401,8 @@ function ManageListings() {
 
       if (data.success) {
         alert("Listing deleted successfully!");
+        // Invalidate home cache so changes reflect when navigating back
+        LISTINGS_CACHE = null; LISTINGS_CACHE_AT = 0;
         fetchUserListings(); // Refresh the list
       } else {
         alert("Failed to delete listing: " + (data.error || "Unknown error"));
@@ -724,11 +781,11 @@ export default function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<Listings />} />
-        <Route path="/create" element={<CreateListing />} />
-        <Route path="/manage" element={<ManageListings />} />
-        <Route path="/edit/:id" element={<EditListing />} />
-        <Route path="/listing/:id" element={<ListingDetail />} />
+        <Route path="/" element={<RequireAuth><Listings /></RequireAuth>} />
+        <Route path="/create" element={<RequireAuth><CreateListing /></RequireAuth>} />
+        <Route path="/manage" element={<RequireAuth><ManageListings /></RequireAuth>} />
+        <Route path="/edit/:id" element={<RequireAuth><EditListing /></RequireAuth>} />
+        <Route path="/listing/:id" element={<RequireAuth><ListingDetail /></RequireAuth>} />
       </Routes>
     </Router>
   );
