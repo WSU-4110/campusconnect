@@ -33,27 +33,3 @@ CREATE TABLE messages (
     FOREIGN KEY (sender_id) REFERENCES users(id),
     FOREIGN KEY (receiver_id) REFERENCES users(id)
 );
-
-
- -- Example data 
-
-INSERT INTO users (email, name, password_hash, verified)
-VALUES
-  ('alice@example.com', 'Alice Johnson', 'hashed_pw_1', TRUE),
-  ('bob@example.com', 'Bob Smith', 'hashed_pw_2', TRUE),
-  ('carol@example.com', 'Carol Martinez', 'hashed_pw_3', FALSE);
-
-
-INSERT INTO listings (user_id, title, description, price, campus_location, status)
-VALUES
-  (1, 'Used MacBook Pro', '2019 MacBook Pro in great condition. Battery health 85%.', 750.00, 'Main Campus', 'active'),
-  (2, 'Graphing Calculator', 'TI-84 Plus CE, barely used, perfect for math classes.', 90.00, 'North Campus', 'active'),
-  (1, 'Dorm Mini Fridge', 'Compact fridge, works perfectly, pickup only.', 120.00, 'South Campus', 'active'),
-  (3, 'Bike', 'Mountain bike, needs a new chain. Good for commuting.', 100.00, 'East Campus', 'archived');
-
-
-INSERT INTO messages (listing_id, sender_id, receiver_id, message)
-VALUES
-  (1, 2, 1, 'Hi, is the MacBook still available?'),
-  (1, 1, 2, 'Yes, it is still available!'),
-  (2, 3, 2, 'Can you lower the price for the calculator?');
