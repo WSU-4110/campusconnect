@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CampusConnect • Login</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="auth-wrap">
+      <section class="auth-card" aria-labelledby="auth-title">
+        <header class="brand">
+          <div class="logo" aria-hidden="true">CC</div>
+          <h1 id="auth-title">CampusConnect</h1>
+          <p>Welcome back. Sign in to continue.</p>
+        </header>
+
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label for="loginEmail">Email</label>
+            <input id="loginEmail" name="email" type="email" placeholder="you@school.edu" autocomplete="email" required />
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required />
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn">Log In</button>
+          </div>
+        </form>
+
+        <div class="divider" role="separator" aria-hidden="true"></div>
+
+        <p class="muted">
+          Don’t have an account?
+          <a href="signup.html" aria-label="Go to sign up">Sign up</a>
+        </p>
+      </section>
+    </main>
+    <script src="script.js"></script>
+  </body>
+  </html>
+
