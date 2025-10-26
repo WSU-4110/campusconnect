@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BrowserRouter as Router,
   Routes,
@@ -13,7 +13,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from 'firebase/auth';
-import { auth } from './firebase';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { auth, storage } from './firebase';
 import { useAuth } from './context/AuthContext';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080/api';
@@ -22,6 +23,91 @@ const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:808
 let LISTINGS_CACHE = null;
 let LISTINGS_CACHE_AT = 0;
 const LISTINGS_CACHE_TTL = 30000; // 30s
+
+const CAMPUS_OPTIONS = [
+  'Main Campus',
+  'North Campus',
+  'South Campus',
+  'East Campus',
+  'West Campus',
+];
+
+function createDefaultFilters() {
+  return {
+    q: '',
+    campus: '',
+    minPrice: '',
+    maxPrice: '',
+  };
+}
+
+function normalizeListingImages(listingsArray) {
+  if (!Array.isArray(listingsArray)) {
+    return [];
+  }
+
+  return listingsArray.map((item) => ({
+    ...item,
+    images: Array.isArray(item.images) ? item.images : [],
+  }));
+}
+
+const MAX_IMAGES_PER_LISTING = 6;
+const MAX_IMAGE_SIZE_MB = 5;
+
+function sanitizeFileName(name) {
+  return name.replace(/[^a-z0-9.\-_]+/gi, '_');
+}
+
+async function uploadListingImages(userId, files, onProgress) {
+  if (!files || files.length === 0) {
+    return [];
+  }
+
+  const uploadedUrls = [];
+  const ownerFolder = userId || 'anonymous';
+
+  try {
+    for (let index = 0; index < files.length; index += 1) {
+      const file = files[index];
+      const safeName = sanitizeFileName(file.name || `image-${index}`);
+      const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const storagePath = `listings/${ownerFolder}/${uniqueSuffix}-${safeName}`;
+
+      const storageRef = ref(storage, storagePath);
+      const snapshot = await uploadBytes(storageRef, file);
+      const url = await getDownloadURL(snapshot.ref);
+      uploadedUrls.push(url);
+
+      if (typeof onProgress === 'function') {
+        onProgress((index + 1) / files.length);
+      }
+    }
+  } catch (error) {
+    error.uploadedUrls = uploadedUrls;
+    throw error;
+  }
+
+  return uploadedUrls;
+}
+
+async function deleteListingImages(urls) {
+  if (!urls || urls.length === 0) {
+    return;
+  }
+
+  await Promise.all(
+    urls.map(async (imageUrl) => {
+      try {
+        const fileRef = ref(storage, imageUrl);
+        await deleteObject(fileRef);
+      } catch (err) {
+        // Swallow deletion errors but log for debugging.
+        console.warn('Failed to delete image from storage', imageUrl, err);
+      }
+    })
+  );
+}
 
 function useAuthedFetch() {
   const { idToken, refreshIdToken } = useAuth();
@@ -125,33 +211,140 @@ function LogoutButton() {
 function Listings() {
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [filters, setFilters] = useState(() => createDefaultFilters());
+  const [appliedFilters, setAppliedFilters] = useState(() => createDefaultFilters());
   const authedFetch = useAuthedFetch();
+
+  const hasActiveFilters = useMemo(
+    () => Object.values(appliedFilters).some((value) => value !== '' && value !== null),
+    [appliedFilters]
+  );
+
+  const activeFilterDescriptions = useMemo(() => {
+    const descriptions = [];
+
+    if (appliedFilters.q) {
+      descriptions.push(`matching “${appliedFilters.q}”`);
+    }
+    if (appliedFilters.campus) {
+      descriptions.push(`in ${appliedFilters.campus}`);
+    }
+    const minPriceNumber =
+      appliedFilters.minPrice !== '' ? parseFloat(appliedFilters.minPrice) : Number.NaN;
+    if (!Number.isNaN(minPriceNumber)) {
+      descriptions.push(`price ≥ $${minPriceNumber.toFixed(2)}`);
+    }
+    const maxPriceNumber =
+      appliedFilters.maxPrice !== '' ? parseFloat(appliedFilters.maxPrice) : Number.NaN;
+    if (!Number.isNaN(maxPriceNumber)) {
+      descriptions.push(`price ≤ $${maxPriceNumber.toFixed(2)}`);
+    }
+
+    return descriptions;
+  }, [appliedFilters]);
+
+  const handleFilterChange = (event) => {
+    const { name, value } = event.target;
+    setFilters((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleFilterSubmit = (event) => {
+    event.preventDefault();
+    let minPriceValue = filters.minPrice;
+    let maxPriceValue = filters.maxPrice;
+
+    if (
+      minPriceValue &&
+      maxPriceValue &&
+      parseFloat(minPriceValue) > parseFloat(maxPriceValue)
+    ) {
+      [minPriceValue, maxPriceValue] = [maxPriceValue, minPriceValue];
+    }
+
+    setAppliedFilters({
+      q: filters.q.trim(),
+      campus: filters.campus,
+      minPrice: minPriceValue,
+      maxPrice: maxPriceValue,
+    });
+    setFilters((prev) => ({
+      ...prev,
+      minPrice: minPriceValue,
+      maxPrice: maxPriceValue,
+    }));
+    setError('');
+    setLoading(true);
+  };
+
+  const handleFilterReset = () => {
+    const reset = createDefaultFilters();
+    setFilters(reset);
+    setAppliedFilters(reset);
+    LISTINGS_CACHE = null;
+    LISTINGS_CACHE_AT = 0;
+    setError('');
+    setLoading(true);
+  };
 
   useEffect(() => {
     let cancelled = false;
     const now = Date.now();
+    const filtersActive = Object.values(appliedFilters).some(
+      (value) => value !== '' && value !== null
+    );
 
     async function loadListings() {
       try {
-        if (LISTINGS_CACHE && now - LISTINGS_CACHE_AT < LISTINGS_CACHE_TTL) {
+        if (!filtersActive && LISTINGS_CACHE && now - LISTINGS_CACHE_AT < LISTINGS_CACHE_TTL) {
           setListings(LISTINGS_CACHE);
+          setError('');
           setLoading(false);
           return;
         }
 
-        const response = await authedFetch('/listings.php', {}, false);
+        const params = new URLSearchParams();
+        if (appliedFilters.q.trim()) {
+          params.set('q', appliedFilters.q.trim());
+        }
+        if (appliedFilters.campus) {
+          params.set('campus', appliedFilters.campus);
+        }
+        if (appliedFilters.minPrice) {
+          params.set('minPrice', appliedFilters.minPrice);
+        }
+        if (appliedFilters.maxPrice) {
+          params.set('maxPrice', appliedFilters.maxPrice);
+        }
+
+        const query = params.toString();
+        const endpoint = `/listings.php${query ? `?${query}` : ''}`;
+
+        const response = await authedFetch(endpoint, {}, false);
         const data = await response.json();
-        const items = data.data || data || [];
+        if (!response.ok || data.success === false) {
+          throw new Error(data.error || `Request failed with status ${response.status}`);
+        }
+
+        const rawItems = data.data || [];
+        const items = normalizeListingImages(rawItems);
 
         if (!cancelled) {
           setListings(items);
-          LISTINGS_CACHE = items;
-          LISTINGS_CACHE_AT = Date.now();
+          setError('');
+          if (!filtersActive) {
+            LISTINGS_CACHE = items;
+            LISTINGS_CACHE_AT = Date.now();
+          }
         }
       } catch (err) {
         if (!cancelled) {
           console.error('Error fetching listings:', err);
           setListings([]);
+          setError('Unable to load listings right now. Please try again.');
         }
       } finally {
         if (!cancelled) {
@@ -164,7 +357,7 @@ function Listings() {
     return () => {
       cancelled = true;
     };
-  }, [authedFetch]);
+  }, [appliedFilters, authedFetch]);
 
   if (loading) return <h2 style={{ padding: '20px' }}>Loading...</h2>;
 
@@ -212,6 +405,158 @@ function Listings() {
         </div>
       </div>
 
+      <form
+        onSubmit={handleFilterSubmit}
+        onReset={handleFilterReset}
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+          gap: '12px',
+          marginBottom: '20px',
+          alignItems: 'end',
+        }}
+      >
+        <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <span style={{ fontWeight: 'bold' }}>Search</span>
+          <input
+            type="search"
+            name="q"
+            value={filters.q}
+            onChange={handleFilterChange}
+            placeholder="Keyword…"
+            style={{
+              padding: '10px',
+              borderRadius: '6px',
+              border: '1px solid #ccc',
+              fontSize: '14px',
+            }}
+          />
+        </label>
+
+        <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <span style={{ fontWeight: 'bold' }}>Campus</span>
+          <select
+            name="campus"
+            value={filters.campus}
+            onChange={handleFilterChange}
+            style={{
+              padding: '10px',
+              borderRadius: '6px',
+              border: '1px solid #ccc',
+              fontSize: '14px',
+            }}
+          >
+            <option value="">All locations</option>
+            {CAMPUS_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <span style={{ fontWeight: 'bold' }}>Min Price</span>
+          <input
+            type="number"
+            name="minPrice"
+            min="0"
+            step="0.01"
+            value={filters.minPrice}
+            onChange={handleFilterChange}
+            placeholder="0.00"
+            style={{
+              padding: '10px',
+              borderRadius: '6px',
+              border: '1px solid #ccc',
+              fontSize: '14px',
+            }}
+          />
+        </label>
+
+        <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <span style={{ fontWeight: 'bold' }}>Max Price</span>
+          <input
+            type="number"
+            name="maxPrice"
+            min="0"
+            step="0.01"
+            value={filters.maxPrice}
+            onChange={handleFilterChange}
+            placeholder="Any"
+            style={{
+              padding: '10px',
+              borderRadius: '6px',
+              border: '1px solid #ccc',
+              fontSize: '14px',
+            }}
+          />
+        </label>
+
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button
+            type="submit"
+            style={{
+              flex: 1,
+              backgroundColor: '#007bff',
+              color: 'white',
+              padding: '12px',
+              border: 'none',
+              borderRadius: '8px',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+            }}
+          >
+            Apply Filters
+          </button>
+          <button
+            type="reset"
+            style={{
+              flex: 1,
+              backgroundColor: '#6c757d',
+              color: 'white',
+              padding: '12px',
+              border: 'none',
+              borderRadius: '8px',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+            }}
+          >
+            Reset
+          </button>
+        </div>
+      </form>
+
+      {hasActiveFilters && (
+        <div
+          style={{
+            marginBottom: '16px',
+            padding: '12px 16px',
+            backgroundColor: '#f1f5f9',
+            borderRadius: '8px',
+            fontSize: '14px',
+            color: '#334155',
+          }}
+        >
+          Showing {listings.length} result{listings.length === 1 ? '' : 's'}
+          {activeFilterDescriptions.length > 0 ? ` (${activeFilterDescriptions.join(', ')})` : ''}
+        </div>
+      )}
+
+      {error && (
+        <div
+          style={{
+            backgroundColor: '#fde8e8',
+            color: '#b91c1c',
+            padding: '12px',
+            borderRadius: '8px',
+            marginBottom: '20px',
+          }}
+        >
+          {error}
+        </div>
+      )}
+
       {listings.length === 0 ? (
         <p>No listings found.</p>
       ) : (
@@ -237,6 +582,23 @@ function Listings() {
                 color: 'inherit',
               }}
             >
+              {item.images && item.images.length > 0 && (
+                <div
+                  style={{
+                    marginBottom: '10px',
+                    height: '160px',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    backgroundColor: '#f1f5f9',
+                  }}
+                >
+                  <img
+                    src={item.images[0]}
+                    alt={item.title}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                </div>
+              )}
               <h3 style={{ margin: '0 0 10px 0' }}>{item.title}</h3>
               <p style={{ fontWeight: 'bold', color: '#2c7' }}>
                 {parseFloat(item.price) === 0 ? 'Free' : `$${item.price}`}
@@ -261,30 +623,137 @@ function CreateListing() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [imageError, setImageError] = useState('');
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [imageFiles, setImageFiles] = useState([]);
+  const imageFilesRef = useRef([]);
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+  useEffect(() => {
+    imageFilesRef.current = imageFiles;
+  }, [imageFiles]);
+
+  useEffect(() => {
+    return () => {
+      imageFilesRef.current.forEach((item) => URL.revokeObjectURL(item.preview));
+      imageFilesRef.current = [];
+    };
+  }, []);
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleImageSelect = (event) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) {
+      return;
+    }
+
+    const newEntries = [];
+    let validationMessage = '';
+
+    files.forEach((file) => {
+      if (!file.type.startsWith('image/')) {
+        validationMessage = 'Only image files can be uploaded.';
+        return;
+      }
+
+      if (file.size > MAX_IMAGE_SIZE_MB * 1024 * 1024) {
+        validationMessage = `Each image must be ${MAX_IMAGE_SIZE_MB}MB or smaller.`;
+        return;
+      }
+
+      if (imageFilesRef.current.length + newEntries.length >= MAX_IMAGES_PER_LISTING) {
+        validationMessage = `You can upload up to ${MAX_IMAGES_PER_LISTING} images per listing.`;
+        return;
+      }
+
+      newEntries.push({
+        file,
+        preview: URL.createObjectURL(file),
+        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2, 8)}`,
+      });
+    });
+
+    if (validationMessage) {
+      setImageError(validationMessage);
+    } else {
+      setImageError('');
+    }
+
+    if (newEntries.length > 0) {
+      setImageFiles((prev) => {
+        const next = [...prev, ...newEntries].slice(0, MAX_IMAGES_PER_LISTING);
+        return next;
+      });
+    }
+
+    event.target.value = '';
+  };
+
+  const handleRemoveImage = (imageId) => {
+    setImageFiles((prev) => {
+      const removed = prev.find((item) => item.id === imageId);
+      if (removed) {
+        URL.revokeObjectURL(removed.preview);
+      }
+      return prev.filter((item) => item.id !== imageId);
+    });
+    setImageError('');
+  };
+
+  const clearSelectedImages = useCallback(() => {
+    imageFilesRef.current.forEach((item) => URL.revokeObjectURL(item.preview));
+    imageFilesRef.current = [];
+    setImageFiles([]);
+  }, []);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setSubmitting(true);
     setError('');
+    setImageError('');
+    setUploadProgress(0);
 
     const submitData = {
       ...formData,
       price: formData.price === '' ? '0.00' : formData.price,
     };
 
+    const currentUser = auth.currentUser;
+    const userId = currentUser ? currentUser.uid : '';
+
+    let uploadedUrls = [];
+
+    try {
+      uploadedUrls = await uploadListingImages(
+        userId,
+        imageFilesRef.current.map((item) => item.file),
+        (progress) => setUploadProgress(progress)
+      );
+    } catch (uploadErr) {
+      const partialUploads = uploadErr.uploadedUrls || [];
+      if (partialUploads.length > 0) {
+        await deleteListingImages(partialUploads);
+      }
+      setSubmitting(false);
+      setError(uploadErr.message ? `Image upload failed: ${uploadErr.message}` : 'Image upload failed.');
+      return;
+    }
+
     try {
       const response = await authedFetch(
         '/create_listing.php',
         {
           method: 'POST',
-          body: JSON.stringify(submitData),
+          body: JSON.stringify({
+            ...submitData,
+            images: uploadedUrls,
+          }),
         },
         true
       );
@@ -295,19 +764,40 @@ function CreateListing() {
         alert('Listing created successfully!');
         LISTINGS_CACHE = null;
         LISTINGS_CACHE_AT = 0;
+        clearSelectedImages();
+        setFormData({
+          title: '',
+          description: '',
+          price: '',
+          campus_location: '',
+        });
         navigate('/');
       } else {
         setError(data.error || 'Failed to create listing');
+        if (uploadedUrls.length > 0) {
+          await deleteListingImages(uploadedUrls);
+        }
       }
     } catch (err) {
       setError('Error connecting to server: ' + err.message);
+      if (uploadedUrls.length > 0) {
+        await deleteListingImages(uploadedUrls);
+      }
     } finally {
       setSubmitting(false);
+      setUploadProgress(0);
     }
   };
 
+  const submitLabel =
+    submitting && imageFilesRef.current.length > 0 && uploadProgress > 0 && uploadProgress < 1
+      ? `Uploading... ${Math.round(uploadProgress * 100)}%`
+      : submitting
+      ? 'Creating...'
+      : 'Create Listing';
+
   return (
-    <div style={{ padding: '20px', fontFamily: 'Arial', maxWidth: '600px', margin: '0 auto' }}>
+    <div style={{ padding: '20px', fontFamily: 'Arial', maxWidth: '720px', margin: '0 auto' }}>
       <h1>Create a New Listing</h1>
 
       {error && (
@@ -397,12 +887,90 @@ function CreateListing() {
             }}
           >
             <option value="">Select a location...</option>
-            <option value="Main Campus">Main Campus</option>
-            <option value="North Campus">North Campus</option>
-            <option value="South Campus">South Campus</option>
-            <option value="East Campus">East Campus</option>
-            <option value="West Campus">West Campus</option>
+            {CAMPUS_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
           </select>
+        </div>
+
+        <div>
+          <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Photos <span style={{ color: '#666', fontWeight: 'normal' }}>(optional)</span></label>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleImageSelect}
+            disabled={submitting}
+            style={{
+              display: 'block',
+              marginBottom: '8px',
+            }}
+          />
+          <small style={{ display: 'block', color: '#6b7280' }}>
+            Up to {MAX_IMAGES_PER_LISTING} images, {MAX_IMAGE_SIZE_MB}MB max each.
+          </small>
+          {imageError && (
+            <div
+              style={{
+                marginTop: '8px',
+                padding: '10px',
+                borderRadius: '6px',
+                backgroundColor: '#fde8e8',
+                color: '#b91c1c',
+              }}
+            >
+              {imageError}
+            </div>
+          )}
+          {imageFiles.length > 0 && (
+            <div
+              style={{
+                marginTop: '12px',
+                display: 'grid',
+                gap: '12px',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+              }}
+            >
+              {imageFiles.map((image) => (
+                <div
+                  key={image.id}
+                  style={{
+                    position: 'relative',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    boxShadow: '0 2px 6px rgba(0, 0, 0, 0.1)',
+                  }}
+                >
+                  <img
+                    src={image.preview}
+                    alt="Selected preview"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveImage(image.id)}
+                    style={{
+                      position: 'absolute',
+                      top: '6px',
+                      right: '6px',
+                      border: 'none',
+                      backgroundColor: 'rgba(220, 53, 69, 0.9)',
+                      color: '#fff',
+                      borderRadius: '999px',
+                      padding: '4px 10px',
+                      cursor: 'pointer',
+                      fontSize: '12px',
+                      fontWeight: 'bold',
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
@@ -421,7 +989,7 @@ function CreateListing() {
               cursor: submitting ? 'not-allowed' : 'pointer',
             }}
           >
-            {submitting ? 'Creating...' : 'Create Listing'}
+            {submitLabel}
           </button>
 
           <Link
@@ -440,6 +1008,7 @@ function CreateListing() {
               alignItems: 'center',
               justifyContent: 'center',
             }}
+            onClick={clearSelectedImages}
           >
             Cancel
           </Link>
@@ -448,6 +1017,7 @@ function CreateListing() {
     </div>
   );
 }
+
 
 function ManageListings() {
   const navigate = useNavigate();
@@ -467,7 +1037,8 @@ function ManageListings() {
         throw new Error(data.error || 'Failed to load listings');
       }
 
-      setListings(data.data || []);
+      const sanitized = normalizeListingImages(data.data || []);
+      setListings(sanitized);
     } catch (err) {
       console.error('Error fetching listings:', err);
       setError('Unable to load your listings right now.');
@@ -495,6 +1066,9 @@ function ManageListings() {
         const data = await response.json();
 
         if (response.ok && data.success) {
+          if (Array.isArray(data.deleted_images) && data.deleted_images.length > 0) {
+            await deleteListingImages(data.deleted_images);
+          }
           alert('Listing removed successfully!');
           LISTINGS_CACHE = null;
           LISTINGS_CACHE_AT = 0;
@@ -585,6 +1159,23 @@ function ManageListings() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
                 <div style={{ flex: 1 }}>
+                  {item.images && item.images.length > 0 && (
+                    <div
+                      style={{
+                        marginBottom: '12px',
+                        height: '140px',
+                        borderRadius: '8px',
+                        overflow: 'hidden',
+                        backgroundColor: '#f1f5f9',
+                      }}
+                    >
+                      <img
+                        src={item.images[0]}
+                        alt={item.title}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    </div>
+                  )}
                   <h3 style={{ margin: '0 0 10px 0' }}>{item.title}</h3>
                   <p style={{ fontWeight: 'bold', color: '#2c7', margin: '5px 0' }}>
                     {parseFloat(item.price) === 0 ? 'Free' : `$${item.price}`}
@@ -652,6 +1243,103 @@ function EditListing() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [imageError, setImageError] = useState('');
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [existingImages, setExistingImages] = useState([]);
+  const [imagesToRemove, setImagesToRemove] = useState([]);
+  const [newImages, setNewImages] = useState([]);
+  const newImagesRef = useRef([]);
+
+  useEffect(() => {
+    newImagesRef.current = newImages;
+  }, [newImages]);
+
+  useEffect(() => {
+    return () => {
+      newImagesRef.current.forEach((item) => URL.revokeObjectURL(item.preview));
+      newImagesRef.current = [];
+    };
+  }, []);
+
+  const clearNewImages = useCallback(() => {
+    newImagesRef.current.forEach((item) => URL.revokeObjectURL(item.preview));
+    newImagesRef.current = [];
+    setNewImages([]);
+  }, []);
+
+  const handleExistingImageRemove = (imageUrl) => {
+    setExistingImages((prev) => prev.filter((url) => url !== imageUrl));
+    setImagesToRemove((prev) => (prev.includes(imageUrl) ? prev : [...prev, imageUrl]));
+    setImageError('');
+  };
+
+  const handleNewImageSelect = (event) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) {
+      return;
+    }
+
+    const remainingSlots = MAX_IMAGES_PER_LISTING - existingImages.length;
+    if (remainingSlots <= 0) {
+      setImageError(`You already have ${MAX_IMAGES_PER_LISTING} images attached to this listing.`);
+      event.target.value = '';
+      return;
+    }
+
+    const newEntries = [];
+    let validationMessage = '';
+
+    files.forEach((file) => {
+      if (!file.type.startsWith('image/')) {
+        validationMessage = 'Only image files can be uploaded.';
+        return;
+      }
+
+      if (file.size > MAX_IMAGE_SIZE_MB * 1024 * 1024) {
+        validationMessage = `Each image must be ${MAX_IMAGE_SIZE_MB}MB or smaller.`;
+        return;
+      }
+
+      if (newImagesRef.current.length + newEntries.length >= remainingSlots) {
+        validationMessage = `You can upload up to ${MAX_IMAGES_PER_LISTING} images per listing.`;
+        return;
+      }
+
+      newEntries.push({
+        file,
+        preview: URL.createObjectURL(file),
+        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random()
+          .toString(36)
+          .slice(2, 8)}`,
+      });
+    });
+
+    if (validationMessage) {
+      setImageError(validationMessage);
+    } else {
+      setImageError('');
+    }
+
+    if (newEntries.length > 0) {
+      setNewImages((prev) => {
+        const next = [...prev, ...newEntries].slice(0, remainingSlots);
+        return next;
+      });
+    }
+
+    event.target.value = '';
+  };
+
+  const handleRemoveNewImage = (imageId) => {
+    setNewImages((prev) => {
+      const removed = prev.find((item) => item.id === imageId);
+      if (removed) {
+        URL.revokeObjectURL(removed.preview);
+      }
+      return prev.filter((item) => item.id !== imageId);
+    });
+    setImageError('');
+  };
 
   useEffect(() => {
     let active = true;
@@ -674,6 +1362,12 @@ function EditListing() {
           price: data.price || '',
           campus_location: data.campus_location || '',
         });
+        const initialImages = Array.isArray(data.images) ? data.images : [];
+        setExistingImages(initialImages);
+        setImagesToRemove([]);
+        clearNewImages();
+        setImageError('');
+        setUploadProgress(0);
         setLoading(false);
       } catch (err) {
         if (active) {
@@ -687,7 +1381,7 @@ function EditListing() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, clearNewImages]);
 
   const handleChange = (e) => {
     setFormData({
@@ -700,6 +1394,8 @@ function EditListing() {
     e.preventDefault();
     setSubmitting(true);
     setError('');
+    setImageError('');
+    setUploadProgress(0);
 
     const submitData = {
       id: parseInt(id, 10),
@@ -707,26 +1403,65 @@ function EditListing() {
       price: formData.price === '' ? '0.00' : formData.price,
     };
 
+    const currentUser = auth.currentUser;
+    const userId = currentUser ? currentUser.uid : '';
+
+    let uploadedUrls = [];
+
+    try {
+      uploadedUrls = await uploadListingImages(
+        userId,
+        newImagesRef.current.map((item) => item.file),
+        (progress) => setUploadProgress(progress)
+      );
+    } catch (uploadErr) {
+      const partialUploads = uploadErr.uploadedUrls || [];
+      if (partialUploads.length > 0) {
+        await deleteListingImages(partialUploads);
+      }
+      setSubmitting(false);
+      setError(uploadErr.message ? `Image upload failed: ${uploadErr.message}` : 'Image upload failed.');
+      return;
+    }
+
+    const finalImages = [...existingImages, ...uploadedUrls];
+
     try {
       const response = await authedFetch('/update_listing.php', {
         method: 'POST',
-        body: JSON.stringify(submitData),
+        body: JSON.stringify({
+          ...submitData,
+          images: finalImages,
+        }),
       });
 
       const data = await response.json();
 
       if (data.success) {
+        if (imagesToRemove.length > 0) {
+          await deleteListingImages(imagesToRemove);
+        }
+        clearNewImages();
+        setImagesToRemove([]);
+        setExistingImages(finalImages);
         alert('Listing updated successfully!');
         LISTINGS_CACHE = null;
         LISTINGS_CACHE_AT = 0;
         navigate('/manage');
       } else {
         setError(data.error || 'Failed to update listing');
+        if (uploadedUrls.length > 0) {
+          await deleteListingImages(uploadedUrls);
+        }
       }
     } catch (err) {
       setError('Error connecting to server: ' + err.message);
+      if (uploadedUrls.length > 0) {
+        await deleteListingImages(uploadedUrls);
+      }
     } finally {
       setSubmitting(false);
+      setUploadProgress(0);
     }
   };
 
@@ -736,8 +1471,18 @@ function EditListing() {
     return <Navigate to="/login" replace />;
   }
 
+  const remainingUploadSlots = Math.max(
+    0,
+    MAX_IMAGES_PER_LISTING - (existingImages.length + newImages.length)
+  );
+  const submitLabel = submitting
+    ? newImagesRef.current.length > 0 && uploadProgress > 0 && uploadProgress < 1
+      ? `Uploading... ${Math.round(uploadProgress * 100)}%`
+      : 'Saving...'
+    : 'Save Changes';
+
   return (
-    <div style={{ padding: '20px', fontFamily: 'Arial', maxWidth: '600px', margin: '0 auto' }}>
+    <div style={{ padding: '20px', fontFamily: 'Arial', maxWidth: '720px', margin: '0 auto' }}>
       <h1>Edit Listing</h1>
 
       {error && (
@@ -830,12 +1575,144 @@ function EditListing() {
             }}
           >
             <option value="">Select a location...</option>
-            <option value="Main Campus">Main Campus</option>
-            <option value="North Campus">North Campus</option>
-            <option value="South Campus">South Campus</option>
-            <option value="East Campus">East Campus</option>
-            <option value="West Campus">West Campus</option>
+            {CAMPUS_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
           </select>
+        </div>
+
+
+        {existingImages.length > 0 && (
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Existing Photos</label>
+            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+              {existingImages.map((imageUrl) => (
+                <div
+                  key={imageUrl}
+                  style={{
+                    position: 'relative',
+                    width: '150px',
+                    height: '150px',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    boxShadow: '0 2px 6px rgba(0, 0, 0, 0.1)',
+                    backgroundColor: '#f1f5f9',
+                  }}
+                >
+                  <img
+                    src={imageUrl}
+                    alt="Existing listing"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleExistingImageRemove(imageUrl)}
+                    style={{
+                      position: 'absolute',
+                      top: '6px',
+                      right: '6px',
+                      border: 'none',
+                      backgroundColor: 'rgba(220, 53, 69, 0.9)',
+                      color: '#fff',
+                      borderRadius: '999px',
+                      padding: '4px 10px',
+                      cursor: 'pointer',
+                      fontSize: '12px',
+                      fontWeight: 'bold',
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+            <small style={{ display: 'block', marginTop: '8px', color: '#6b7280' }}>
+              Removed photos are deleted from storage after you save changes.
+            </small>
+          </div>
+        )}
+
+        <div>
+          <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Add New Photos</label>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleNewImageSelect}
+            disabled={submitting || remainingUploadSlots <= 0}
+            style={{
+              display: 'block',
+              marginBottom: '8px',
+            }}
+          />
+          <small style={{ display: 'block', color: '#6b7280' }}>
+            {remainingUploadSlots > 0
+              ? `You can add ${remainingUploadSlots} more ${remainingUploadSlots === 1 ? 'image' : 'images'} (max ${MAX_IMAGES_PER_LISTING}).`
+              : 'You have reached the maximum number of images for this listing.'}
+          </small>
+          {imageError && (
+            <div
+              style={{
+                marginTop: '8px',
+                padding: '10px',
+                borderRadius: '6px',
+                backgroundColor: '#fde8e8',
+                color: '#b91c1c',
+              }}
+            >
+              {imageError}
+            </div>
+          )}
+          {newImages.length > 0 && (
+            <div
+              style={{
+                marginTop: '12px',
+                display: 'grid',
+                gap: '12px',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+              }}
+            >
+              {newImages.map((image) => (
+                <div
+                  key={image.id}
+                  style={{
+                    position: 'relative',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    boxShadow: '0 2px 6px rgba(0, 0, 0, 0.1)',
+                    backgroundColor: '#f1f5f9',
+                  }}
+                >
+                  <img
+                    src={image.preview}
+                    alt="New upload preview"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveNewImage(image.id)}
+                    style={{
+                      position: 'absolute',
+                      top: '6px',
+                      right: '6px',
+                      border: 'none',
+                      backgroundColor: 'rgba(220, 53, 69, 0.9)',
+                      color: '#fff',
+                      borderRadius: '999px',
+                      padding: '4px 10px',
+                      cursor: 'pointer',
+                      fontSize: '12px',
+                      fontWeight: 'bold',
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
@@ -854,7 +1731,7 @@ function EditListing() {
               cursor: submitting ? 'not-allowed' : 'pointer',
             }}
           >
-            {submitting ? 'Updating...' : 'Update Listing'}
+            {submitLabel}
           </button>
 
           <Link
@@ -873,6 +1750,7 @@ function EditListing() {
               alignItems: 'center',
               justifyContent: 'center',
             }}
+            onClick={clearNewImages}
           >
             Cancel
           </Link>
@@ -899,7 +1777,10 @@ function ListingDetail() {
           setError(data.error);
           return;
         }
-        setListing(data);
+        setListing({
+          ...data,
+          images: Array.isArray(data.images) ? data.images : [],
+        });
       } catch (err) {
         if (active) {
           setError('Error loading listing: ' + err.message);
@@ -919,6 +1800,42 @@ function ListingDetail() {
   return (
     <div style={{ padding: '20px' }}>
       <h2>{listing.title}</h2>
+      {listing.images && listing.images.length > 0 && (
+        <div style={{ marginBottom: '20px' }}>
+          <div
+            style={{
+              borderRadius: '12px',
+              overflow: 'hidden',
+              backgroundColor: '#f1f5f9',
+              marginBottom: listing.images.length > 1 ? '12px' : '0',
+            }}
+          >
+            <img
+              src={listing.images[0]}
+              alt={listing.title}
+              style={{ width: '100%', maxHeight: '360px', objectFit: 'cover' }}
+            />
+          </div>
+          {listing.images.length > 1 && (
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              {listing.images.slice(1).map((imageUrl, index) => (
+                <img
+                  key={imageUrl}
+                  src={imageUrl}
+                  alt={`${listing.title} thumbnail ${index + 2}`}
+                  style={{
+                    width: '120px',
+                    height: '120px',
+                    objectFit: 'cover',
+                    borderRadius: '8px',
+                    backgroundColor: '#f1f5f9',
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       <p>
         <strong>Price:</strong> {parseFloat(listing.price) === 0 ? 'Free' : `$${listing.price}`}
       </p>

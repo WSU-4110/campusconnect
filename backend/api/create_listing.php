@@ -38,6 +38,21 @@ try {
     $campusLocation = isset($data['campus_location']) ? trim($data['campus_location']) : '';
     $priceValue = isset($data['price']) && $data['price'] !== '' ? $data['price'] : '0.00';
     $price = number_format((float) $priceValue, 2, '.', '');
+    $images = [];
+
+    if (isset($data['images']) && is_array($data['images'])) {
+        foreach ($data['images'] as $url) {
+            if (is_string($url)) {
+                $cleanUrl = trim($url);
+                if ($cleanUrl !== '') {
+                    $images[] = substr($cleanUrl, 0, 2000);
+                }
+            }
+            if (count($images) >= 10) {
+                break;
+            }
+        }
+    }
 
     // Validate required fields
     if ($title === '' || $description === '' || $campusLocation === '') {
@@ -45,6 +60,8 @@ try {
         echo json_encode(["success" => false, "error" => "Missing required fields"]);
         exit;
     }
+
+    $conn->beginTransaction();
 
     // Insert new listing
     $stmt = $conn->prepare(
@@ -58,19 +75,36 @@ try {
     $stmt->bindParam(':price', $price, PDO::PARAM_STR);
     $stmt->bindParam(':campus_location', $campusLocation, PDO::PARAM_STR);
 
-    if ($stmt->execute()) {
-        $listing_id = $conn->lastInsertId();
-        echo json_encode([
-            "success" => true,
-            "message" => "Listing created successfully",
-            "listing_id" => $listing_id
-        ]);
-    } else {
-        http_response_code(500);
-        echo json_encode(["success" => false, "error" => "Failed to create listing"]);
+    if (!$stmt->execute()) {
+        throw new PDOException('Failed to create listing');
     }
-    
+
+    $listing_id = (int) $conn->lastInsertId();
+
+    if (!empty($images)) {
+        $imageStmt = $conn->prepare(
+            "INSERT INTO listing_images (listing_id, image_url) VALUES (:listing_id, :image_url)"
+        );
+
+        foreach ($images as $imageUrl) {
+            $imageStmt->bindValue(':listing_id', $listing_id, PDO::PARAM_INT);
+            $imageStmt->bindValue(':image_url', $imageUrl, PDO::PARAM_STR);
+            $imageStmt->execute();
+        }
+    }
+
+    $conn->commit();
+
+    echo json_encode([
+        "success" => true,
+        "message" => "Listing created successfully",
+        "listing_id" => $listing_id
+    ]);
+
 } catch (PDOException $e) {
+    if ($conn->inTransaction()) {
+        $conn->rollBack();
+    }
     http_response_code(500);
     echo json_encode([
         "success" => false,

@@ -35,6 +35,24 @@ try {
     $campusLocation = isset($data['campus_location']) ? trim($data['campus_location']) : '';
     $priceValue = isset($data['price']) && $data['price'] !== '' ? $data['price'] : '0.00';
     $price = number_format((float) $priceValue, 2, '.', '');
+    $images = null;
+
+    if (array_key_exists('images', $data)) {
+        $images = [];
+        if (is_array($data['images'])) {
+            foreach ($data['images'] as $url) {
+                if (is_string($url)) {
+                    $cleanUrl = trim($url);
+                    if ($cleanUrl !== '') {
+                        $images[] = substr($cleanUrl, 0, 2000);
+                    }
+                }
+                if (count($images) >= 10) {
+                    break;
+                }
+            }
+        }
+    }
 
     if ($listingId <= 0 || $title === '' || $campusLocation === '') {
         http_response_code(400);
@@ -61,26 +79,54 @@ try {
         exit;
     }
 
-    $stmt = $conn->prepare(
-        "UPDATE listings 
-         SET title = :title, description = :description, price = :price, campus_location = :campus_location
-         WHERE id = :id"
-    );
+    try {
+        $conn->beginTransaction();
 
-    $stmt->bindParam(':id', $listingId, PDO::PARAM_INT);
-    $stmt->bindParam(':title', $title, PDO::PARAM_STR);
-    $stmt->bindParam(':description', $description, PDO::PARAM_STR);
-    $stmt->bindParam(':price', $price, PDO::PARAM_STR);
-    $stmt->bindParam(':campus_location', $campusLocation, PDO::PARAM_STR);
+        $stmt = $conn->prepare(
+            "UPDATE listings 
+             SET title = :title, description = :description, price = :price, campus_location = :campus_location
+             WHERE id = :id"
+        );
 
-    if ($stmt->execute()) {
+        $stmt->bindParam(':id', $listingId, PDO::PARAM_INT);
+        $stmt->bindParam(':title', $title, PDO::PARAM_STR);
+        $stmt->bindParam(':description', $description, PDO::PARAM_STR);
+        $stmt->bindParam(':price', $price, PDO::PARAM_STR);
+        $stmt->bindParam(':campus_location', $campusLocation, PDO::PARAM_STR);
+
+        if (!$stmt->execute()) {
+            throw new PDOException('Failed to update listing');
+        }
+
+        if ($images !== null) {
+            $deleteStmt = $conn->prepare('DELETE FROM listing_images WHERE listing_id = :listing_id');
+            $deleteStmt->bindValue(':listing_id', $listingId, PDO::PARAM_INT);
+            $deleteStmt->execute();
+
+            if (!empty($images)) {
+                $imageStmt = $conn->prepare(
+                    "INSERT INTO listing_images (listing_id, image_url) VALUES (:listing_id, :image_url)"
+                );
+
+                foreach ($images as $imageUrl) {
+                    $imageStmt->bindValue(':listing_id', $listingId, PDO::PARAM_INT);
+                    $imageStmt->bindValue(':image_url', $imageUrl, PDO::PARAM_STR);
+                    $imageStmt->execute();
+                }
+            }
+        }
+
+        $conn->commit();
+
         echo json_encode([
             "success" => true,
             "message" => "Listing updated successfully"
         ]);
-    } else {
-        http_response_code(500);
-        echo json_encode(["success" => false, "error" => "Failed to update listing"]);
+    } catch (PDOException $inner) {
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
+        throw $inner;
     }
     
 } catch (PDOException $e) {

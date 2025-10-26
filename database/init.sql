@@ -23,6 +23,14 @@ CREATE TABLE listings (
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
+CREATE TABLE listing_images (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    listing_id INT NOT NULL,
+    image_url VARCHAR(2048) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE CASCADE
+);
+
 CREATE TABLE messages (
     id INT PRIMARY KEY AUTO_INCREMENT,
     listing_id INT NOT NULL,

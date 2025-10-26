@@ -56,6 +56,12 @@ try {
         exit;
     }
 
+    $imagesStmt = $conn->prepare('SELECT image_url FROM listing_images WHERE listing_id = :id');
+    $imagesStmt->bindParam(':id', $listingId, PDO::PARAM_INT);
+    $imagesStmt->execute();
+    $imageRows = $imagesStmt->fetchAll(PDO::FETCH_ASSOC);
+    $imageUrls = array_map(static fn($row) => $row['image_url'], $imageRows);
+
     $stmt = $conn->prepare(
         "UPDATE listings SET status = 'deleted' WHERE id = :id"
     );
@@ -63,9 +69,16 @@ try {
     $stmt->bindParam(':id', $listingId, PDO::PARAM_INT);
 
     if ($stmt->execute()) {
+        if (!empty($imageUrls)) {
+            $deleteImages = $conn->prepare('DELETE FROM listing_images WHERE listing_id = :id');
+            $deleteImages->bindParam(':id', $listingId, PDO::PARAM_INT);
+            $deleteImages->execute();
+        }
+
         echo json_encode([
             "success" => true,
-            "message" => "Listing removed successfully"
+            "message" => "Listing removed successfully",
+            "deleted_images" => $imageUrls
         ]);
     } else {
         http_response_code(500);
