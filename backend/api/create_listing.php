@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/_bootstrap.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -28,28 +28,36 @@ if (!$conn) {
 }
 
 try {
+    $user = requireAuthenticatedUser($conn);
+
     // Get POST data
     $data = json_decode(file_get_contents("php://input"), true);
-    
+
+    $title = isset($data['title']) ? trim($data['title']) : '';
+    $description = isset($data['description']) ? trim($data['description']) : '';
+    $campusLocation = isset($data['campus_location']) ? trim($data['campus_location']) : '';
+    $priceValue = isset($data['price']) && $data['price'] !== '' ? $data['price'] : '0.00';
+    $price = number_format((float) $priceValue, 2, '.', '');
+
     // Validate required fields
-    if (empty($data['user_id']) || empty($data['title']) || empty($data['price'])) {
+    if ($title === '' || $description === '' || $campusLocation === '') {
         http_response_code(400);
         echo json_encode(["success" => false, "error" => "Missing required fields"]);
         exit;
     }
-    
+
     // Insert new listing
     $stmt = $conn->prepare(
         "INSERT INTO listings (user_id, title, description, price, campus_location, status)
          VALUES (:user_id, :title, :description, :price, :campus_location, 'active')"
     );
-    
-    $stmt->bindParam(':user_id', $data['user_id'], PDO::PARAM_INT);
-    $stmt->bindParam(':title', $data['title'], PDO::PARAM_STR);
-    $stmt->bindParam(':description', $data['description'], PDO::PARAM_STR);
-    $stmt->bindParam(':price', $data['price'], PDO::PARAM_STR);
-    $stmt->bindParam(':campus_location', $data['campus_location'], PDO::PARAM_STR);
-    
+
+    $stmt->bindParam(':user_id', $user['id'], PDO::PARAM_INT);
+    $stmt->bindParam(':title', $title, PDO::PARAM_STR);
+    $stmt->bindParam(':description', $description, PDO::PARAM_STR);
+    $stmt->bindParam(':price', $price, PDO::PARAM_STR);
+    $stmt->bindParam(':campus_location', $campusLocation, PDO::PARAM_STR);
+
     if ($stmt->execute()) {
         $listing_id = $conn->lastInsertId();
         echo json_encode([

@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/_bootstrap.php';
 
 $dbClass = new Database();
 $conn = $dbClass->getConnection();
@@ -41,15 +41,16 @@ try {
             echo json_encode(["success" => false, "error" => "Listing not found"]);
         }
 
-    } elseif (isset($_GET['user_id'])) {
-        // --- User's listings ---
+    } elseif (isset($_GET['scope']) && $_GET['scope'] === 'mine') {
+        $user = requireAuthenticatedUser($conn);
+
         $stmt = $conn->prepare(
             "SELECT id, user_id, title, description, price, campus_location, status, created_at
             FROM listings
-            WHERE user_id = :user_id
+            WHERE user_id = :user_id AND status != 'deleted'
             ORDER BY created_at DESC"
         );
-        $stmt->bindParam(':user_id', $_GET['user_id'], PDO::PARAM_INT);
+        $stmt->bindParam(':user_id', $user['id'], PDO::PARAM_INT);
         $stmt->execute();
         $listings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 

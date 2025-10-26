@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/_bootstrap.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -28,23 +28,44 @@ if (!$conn) {
 
 try {
     $data = json_decode(file_get_contents("php://input"), true);
-    
-    if (empty($data['id'])) {
+
+    $listingId = isset($data['id']) ? (int) $data['id'] : 0;
+
+    if ($listingId <= 0) {
         http_response_code(400);
         echo json_encode(["success" => false, "error" => "Missing listing ID"]);
         exit;
     }
-    
+
+    $user = requireAuthenticatedUser($conn);
+
+    $ownerCheck = $conn->prepare('SELECT user_id FROM listings WHERE id = :id LIMIT 1');
+    $ownerCheck->bindParam(':id', $listingId, PDO::PARAM_INT);
+    $ownerCheck->execute();
+    $existing = $ownerCheck->fetch(PDO::FETCH_ASSOC);
+
+    if (!$existing) {
+        http_response_code(404);
+        echo json_encode(["success" => false, "error" => "Listing not found"]);
+        exit;
+    }
+
+    if ((int) $existing['user_id'] !== (int) $user['id']) {
+        http_response_code(403);
+        echo json_encode(["success" => false, "error" => "You do not have permission to remove this listing"]);
+        exit;
+    }
+
     $stmt = $conn->prepare(
-        "DELETE FROM listings WHERE id = :id"
+        "UPDATE listings SET status = 'deleted' WHERE id = :id"
     );
-    
-    $stmt->bindParam(':id', $data['id'], PDO::PARAM_INT);
-    
+
+    $stmt->bindParam(':id', $listingId, PDO::PARAM_INT);
+
     if ($stmt->execute()) {
         echo json_encode([
             "success" => true,
-            "message" => "Listing deleted successfully"
+            "message" => "Listing removed successfully"
         ]);
     } else {
         http_response_code(500);

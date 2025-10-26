@@ -1,5 +1,6 @@
 # ---- Node / React ----
 frontend/node_modules/
+node_modules/
 frontend/build/
 frontend/.pnp
 frontend/.pnp.js
@@ -34,3 +35,5 @@ mysql-data/
 
 # ---- Misc ----
 .env
+
+backend/firebase-service-account.json
