@@ -24,6 +24,11 @@ let LISTINGS_CACHE = null;
 let LISTINGS_CACHE_AT = 0;
 const LISTINGS_CACHE_TTL = 30000; // 30s
 
+// Cache frequently-used category metadata
+let CATEGORIES_CACHE = null;
+let CATEGORIES_CACHE_AT = 0;
+const CATEGORIES_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
 const CAMPUS_OPTIONS = [
   'Main Campus',
   'North Campus',
@@ -38,6 +43,7 @@ function createDefaultFilters() {
     campus: '',
     minPrice: '',
     maxPrice: '',
+    category: '',
   };
 }
 
@@ -49,6 +55,12 @@ function normalizeListingImages(listingsArray) {
   return listingsArray.map((item) => ({
     ...item,
     images: Array.isArray(item.images) ? item.images : [],
+    category_id:
+      item.category_id !== undefined && item.category_id !== null
+        ? String(item.category_id)
+        : '',
+    category_name: item.category_name || '',
+    category_slug: item.category_slug || '',
   }));
 }
 
@@ -155,6 +167,101 @@ function useAuthedFetch() {
   );
 }
 
+function useCategories() {
+  const authedFetch = useAuthedFetch();
+  const now = Date.now();
+  const hasFreshCache =
+    CATEGORIES_CACHE && now - CATEGORIES_CACHE_AT < CATEGORIES_CACHE_TTL;
+
+  const [categories, setCategories] = useState(hasFreshCache ? CATEGORIES_CACHE : []);
+  const [loading, setLoading] = useState(!hasFreshCache);
+  const [error, setError] = useState('');
+
+  const fetchCategories = useCallback(
+    async (forceRefresh = false) => {
+      const currentTime = Date.now();
+      if (
+        !forceRefresh &&
+        CATEGORIES_CACHE &&
+        currentTime - CATEGORIES_CACHE_AT < CATEGORIES_CACHE_TTL
+      ) {
+        return CATEGORIES_CACHE;
+      }
+
+      const response = await authedFetch('/categories.php', {}, false);
+      const data = await response.json();
+
+      if (!response.ok || data.success === false) {
+        const reason = data.error || 'Failed to load categories';
+        throw new Error(reason);
+      }
+
+      const payload = Array.isArray(data.data) ? data.data : [];
+      CATEGORIES_CACHE = payload;
+      CATEGORIES_CACHE_AT = Date.now();
+      return payload;
+    },
+    [authedFetch]
+  );
+
+  useEffect(() => {
+    if (!loading) {
+      return;
+    }
+
+    let active = true;
+
+    fetchCategories(false)
+      .then((payload) => {
+        if (!active) return;
+        setCategories(payload);
+        setError('');
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error('Failed to load categories:', err);
+        setError('Unable to load categories right now.');
+        setCategories([]);
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [fetchCategories, loading]);
+
+  const refreshCategories = useCallback(
+    async (forceNetwork = false) => {
+      try {
+        setLoading(true);
+        const payload = await fetchCategories(forceNetwork);
+        setCategories(payload);
+        setError('');
+        return payload;
+      } catch (err) {
+        console.error('Failed to refresh categories:', err);
+        setError('Unable to load categories right now.');
+        setCategories([]);
+        throw err;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [fetchCategories]
+  );
+
+  return useMemo(
+    () => ({
+      categories,
+      categoriesLoading: loading,
+      categoriesError: error,
+      refreshCategories,
+    }),
+    [categories, error, loading, refreshCategories]
+  );
+}
+
 function RequireAuth({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -215,6 +322,7 @@ function Listings() {
   const [filters, setFilters] = useState(() => createDefaultFilters());
   const [appliedFilters, setAppliedFilters] = useState(() => createDefaultFilters());
   const authedFetch = useAuthedFetch();
+  const { categories, categoriesLoading, categoriesError, refreshCategories } = useCategories();
 
   const hasActiveFilters = useMemo(
     () => Object.values(appliedFilters).some((value) => value !== '' && value !== null),
@@ -230,6 +338,12 @@ function Listings() {
     if (appliedFilters.campus) {
       descriptions.push(`in ${appliedFilters.campus}`);
     }
+    if (appliedFilters.category) {
+      const match = categories.find(
+        (cat) => String(cat.id) === String(appliedFilters.category)
+      );
+      descriptions.push(match ? `category: ${match.name}` : 'with selected category');
+    }
     const minPriceNumber =
       appliedFilters.minPrice !== '' ? parseFloat(appliedFilters.minPrice) : Number.NaN;
     if (!Number.isNaN(minPriceNumber)) {
@@ -242,7 +356,7 @@ function Listings() {
     }
 
     return descriptions;
-  }, [appliedFilters]);
+  }, [appliedFilters, categories]);
 
   const handleFilterChange = (event) => {
     const { name, value } = event.target;
@@ -270,6 +384,7 @@ function Listings() {
       campus: filters.campus,
       minPrice: minPriceValue,
       maxPrice: maxPriceValue,
+      category: filters.category,
     });
     setFilters((prev) => ({
       ...prev,
@@ -318,6 +433,9 @@ function Listings() {
         }
         if (appliedFilters.maxPrice) {
           params.set('maxPrice', appliedFilters.maxPrice);
+        }
+        if (appliedFilters.category) {
+          params.set('category', appliedFilters.category);
         }
 
         const query = params.toString();
@@ -456,6 +574,31 @@ function Listings() {
         </label>
 
         <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <span style={{ fontWeight: 'bold' }}>Category</span>
+          <select
+            name="category"
+            value={filters.category}
+            onChange={handleFilterChange}
+            disabled={categoriesLoading && categories.length === 0}
+            style={{
+              padding: '10px',
+              borderRadius: '6px',
+              border: '1px solid #ccc',
+              fontSize: '14px',
+            }}
+          >
+            <option value="">
+              {categoriesLoading && categories.length === 0 ? 'Loading categories…' : 'All categories'}
+            </option>
+            {categories.map((category) => (
+              <option key={category.id} value={String(category.id)}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <span style={{ fontWeight: 'bold' }}>Min Price</span>
           <input
             type="number"
@@ -526,6 +669,41 @@ function Listings() {
           </button>
         </div>
       </form>
+
+      {categoriesError && (
+        <div
+          style={{
+            marginTop: '-8px',
+            marginBottom: '12px',
+            padding: '10px 12px',
+            borderRadius: '8px',
+            backgroundColor: '#fff4e6',
+            color: '#92400e',
+            fontSize: '14px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          <span>{categoriesError}</span>
+          <button
+            type="button"
+            onClick={() => refreshCategories(true)}
+            style={{
+              border: 'none',
+              backgroundColor: '#f97316',
+              color: '#fff',
+              padding: '6px 12px',
+              borderRadius: '6px',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {hasActiveFilters && (
         <div
@@ -599,6 +777,22 @@ function Listings() {
                   />
                 </div>
               )}
+              {item.category_name && (
+                <span
+                  style={{
+                    display: 'inline-block',
+                    marginBottom: '8px',
+                    padding: '4px 10px',
+                    borderRadius: '999px',
+                    backgroundColor: '#e0f2fe',
+                    color: '#0369a1',
+                    fontSize: '12px',
+                    fontWeight: '600',
+                  }}
+                >
+                  {item.category_name}
+                </span>
+              )}
               <h3 style={{ margin: '0 0 10px 0' }}>{item.title}</h3>
               <p style={{ fontWeight: 'bold', color: '#2c7' }}>
                 {parseFloat(item.price) === 0 ? 'Free' : `$${item.price}`}
@@ -615,11 +809,13 @@ function Listings() {
 function CreateListing() {
   const navigate = useNavigate();
   const authedFetch = useAuthedFetch();
+  const { categories, categoriesLoading, categoriesError, refreshCategories } = useCategories();
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     price: '',
     campus_location: '',
+    category_id: '',
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -719,9 +915,16 @@ function CreateListing() {
     setImageError('');
     setUploadProgress(0);
 
+    if (!formData.category_id) {
+      setSubmitting(false);
+      setError('Please select a category for your listing.');
+      return;
+    }
+
     const submitData = {
       ...formData,
       price: formData.price === '' ? '0.00' : formData.price,
+      category_id: parseInt(formData.category_id, 10),
     };
 
     const currentUser = auth.currentUser;
@@ -770,6 +973,7 @@ function CreateListing() {
           description: '',
           price: '',
           campus_location: '',
+          category_id: '',
         });
         navigate('/');
       } else {
@@ -893,6 +1097,67 @@ function CreateListing() {
               </option>
             ))}
           </select>
+        </div>
+
+        <div>
+          <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Category *</label>
+          <select
+            name="category_id"
+            value={formData.category_id}
+            onChange={handleChange}
+            required
+            disabled={categoriesLoading && categories.length === 0}
+            style={{
+              width: '100%',
+              padding: '10px',
+              fontSize: '16px',
+              border: '1px solid #ddd',
+              borderRadius: '5px',
+            }}
+          >
+            <option value="">
+              {categoriesLoading && categories.length === 0
+                ? 'Loading categories...'
+                : 'Select a category...'}
+            </option>
+            {categories.map((category) => (
+              <option key={category.id} value={String(category.id)}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+          {categoriesError && (
+            <div
+              style={{
+                marginTop: '8px',
+                padding: '10px',
+                borderRadius: '6px',
+                backgroundColor: '#fff4e6',
+                color: '#92400e',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <span>{categoriesError}</span>
+              <button
+                type="button"
+                onClick={() => refreshCategories(true)}
+                style={{
+                  border: 'none',
+                  backgroundColor: '#f97316',
+                  color: '#fff',
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  fontWeight: 'bold',
+                  cursor: 'pointer',
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          )}
         </div>
 
         <div>
@@ -1182,6 +1447,9 @@ function ManageListings() {
                   </p>
                   <p style={{ color: '#555', margin: '5px 0' }}>{item.description}</p>
                   <p style={{ color: '#888', fontSize: '14px', margin: '5px 0' }}>
+                    <strong>Category:</strong> {item.category_name || 'Uncategorized'}
+                  </p>
+                  <p style={{ color: '#888', fontSize: '14px', margin: '5px 0' }}>
                     <strong>Location:</strong> {item.campus_location}
                   </p>
                   <p style={{ color: '#888', fontSize: '14px', margin: '5px 0' }}>
@@ -1234,11 +1502,13 @@ function EditListing() {
   const { id } = useParams();
   const navigate = useNavigate();
   const authedFetch = useAuthedFetch();
+  const { categories, categoriesLoading, categoriesError, refreshCategories } = useCategories();
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     price: '',
     campus_location: '',
+    category_id: '',
   });
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -1361,6 +1631,10 @@ function EditListing() {
           description: data.description || '',
           price: data.price || '',
           campus_location: data.campus_location || '',
+          category_id:
+            data.category_id !== undefined && data.category_id !== null
+              ? String(data.category_id)
+              : '',
         });
         const initialImages = Array.isArray(data.images) ? data.images : [];
         setExistingImages(initialImages);
@@ -1397,10 +1671,17 @@ function EditListing() {
     setImageError('');
     setUploadProgress(0);
 
+    if (!formData.category_id) {
+      setSubmitting(false);
+      setError('Please select a category for your listing.');
+      return;
+    }
+
     const submitData = {
       id: parseInt(id, 10),
       ...formData,
       price: formData.price === '' ? '0.00' : formData.price,
+      category_id: parseInt(formData.category_id, 10),
     };
 
     const currentUser = auth.currentUser;
@@ -1581,6 +1862,67 @@ function EditListing() {
               </option>
             ))}
           </select>
+        </div>
+
+        <div>
+          <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Category *</label>
+          <select
+            name="category_id"
+            value={formData.category_id}
+            onChange={handleChange}
+            required
+            disabled={categoriesLoading && categories.length === 0}
+            style={{
+              width: '100%',
+              padding: '10px',
+              fontSize: '16px',
+              border: '1px solid #ddd',
+              borderRadius: '5px',
+            }}
+          >
+            <option value="">
+              {categoriesLoading && categories.length === 0
+                ? 'Loading categories...'
+                : 'Select a category...'}
+            </option>
+            {categories.map((category) => (
+              <option key={category.id} value={String(category.id)}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+          {categoriesError && (
+            <div
+              style={{
+                marginTop: '8px',
+                padding: '10px',
+                borderRadius: '6px',
+                backgroundColor: '#fff4e6',
+                color: '#92400e',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <span>{categoriesError}</span>
+              <button
+                type="button"
+                onClick={() => refreshCategories(true)}
+                style={{
+                  border: 'none',
+                  backgroundColor: '#f97316',
+                  color: '#fff',
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  fontWeight: 'bold',
+                  cursor: 'pointer',
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          )}
         </div>
 
 
@@ -1779,6 +2121,12 @@ function ListingDetail() {
         }
         setListing({
           ...data,
+          category_id:
+            data.category_id !== undefined && data.category_id !== null
+              ? String(data.category_id)
+              : '',
+          category_name: data.category_name || '',
+          category_slug: data.category_slug || '',
           images: Array.isArray(data.images) ? data.images : [],
         });
       } catch (err) {
@@ -1839,6 +2187,11 @@ function ListingDetail() {
       <p>
         <strong>Price:</strong> {parseFloat(listing.price) === 0 ? 'Free' : `$${listing.price}`}
       </p>
+      {listing.category_name && (
+        <p>
+          <strong>Category:</strong> {listing.category_name}
+        </p>
+      )}
       <p>{listing.description}</p>
       <p>
         <strong>Location:</strong> {listing.campus_location}

@@ -52,9 +52,11 @@ try {
     if (isset($_GET['id'])) {
         // --- Single listing ---
         $stmt = $conn->prepare(
-            "SELECT id, user_id, title, description, price, campus_location, created_at
-             FROM listings
-             WHERE id = :id AND status = 'active'"
+            "SELECT l.id, l.user_id, l.category_id, c.name AS category_name, c.slug AS category_slug,
+                    l.title, l.description, l.price, l.campus_location, l.created_at
+             FROM listings l
+             INNER JOIN categories c ON c.id = l.category_id
+             WHERE l.id = :id AND l.status = 'active'"
         );
         $stmt->bindParam(':id', $_GET['id'], PDO::PARAM_INT);
         $stmt->execute();
@@ -72,10 +74,12 @@ try {
         $user = requireAuthenticatedUser($conn);
 
         $stmt = $conn->prepare(
-            "SELECT id, user_id, title, description, price, campus_location, status, created_at
-             FROM listings
-             WHERE user_id = :user_id AND status != 'deleted'
-             ORDER BY created_at DESC"
+            "SELECT l.id, l.user_id, l.category_id, c.name AS category_name, c.slug AS category_slug,
+                    l.title, l.description, l.price, l.campus_location, l.status, l.created_at
+             FROM listings l
+             INNER JOIN categories c ON c.id = l.category_id
+             WHERE l.user_id = :user_id AND l.status != 'deleted'
+             ORDER BY l.created_at DESC"
         );
         $stmt->bindParam(':user_id', $user['id'], PDO::PARAM_INT);
         $stmt->execute();
@@ -101,6 +105,7 @@ try {
         $campus = isset($_GET['campus']) ? trim($_GET['campus']) : '';
         $minPriceInput = $_GET['minPrice'] ?? '';
         $maxPriceInput = $_GET['maxPrice'] ?? '';
+        $categoryParam = isset($_GET['category']) ? trim($_GET['category']) : '';
 
         $minPrice = is_numeric($minPriceInput) ? (float) $minPriceInput : null;
         $maxPrice = is_numeric($maxPriceInput) ? (float) $maxPriceInput : null;
@@ -109,42 +114,62 @@ try {
             [$minPrice, $maxPrice] = [$maxPrice, $minPrice];
         }
 
-        $query = "SELECT id, user_id, title, description, price, campus_location, created_at
-                  FROM listings
-                  WHERE status = 'active'";
+        $query = "SELECT l.id, l.user_id, l.category_id, c.name AS category_name, c.slug AS category_slug,
+                         l.title, l.description, l.price, l.campus_location, l.created_at
+                  FROM listings l
+                  INNER JOIN categories c ON c.id = l.category_id
+                  WHERE l.status = 'active'";
         $clauses = [];
         $params = [];
+        $paramTypes = [];
 
         if ($search !== '') {
-            $clauses[] = "(title LIKE :search OR description LIKE :search)";
+            $clauses[] = "(l.title LIKE :search OR l.description LIKE :search)";
             $params[':search'] = '%' . $search . '%';
+            $paramTypes[':search'] = PDO::PARAM_STR;
         }
 
         if ($campus !== '') {
-            $clauses[] = "campus_location = :campus";
+            $clauses[] = "l.campus_location = :campus";
             $params[':campus'] = $campus;
+            $paramTypes[':campus'] = PDO::PARAM_STR;
         }
 
         if ($minPrice !== null) {
-            $clauses[] = "price >= :minPrice";
+            $clauses[] = "l.price >= :minPrice";
             $params[':minPrice'] = number_format($minPrice, 2, '.', '');
+            $paramTypes[':minPrice'] = PDO::PARAM_STR;
         }
 
         if ($maxPrice !== null) {
-            $clauses[] = "price <= :maxPrice";
+            $clauses[] = "l.price <= :maxPrice";
             $params[':maxPrice'] = number_format($maxPrice, 2, '.', '');
+            $paramTypes[':maxPrice'] = PDO::PARAM_STR;
+        }
+
+        if ($categoryParam !== '') {
+            if (ctype_digit($categoryParam)) {
+                $clauses[] = "l.category_id = :categoryId";
+                $params[':categoryId'] = (int) $categoryParam;
+                $paramTypes[':categoryId'] = PDO::PARAM_INT;
+            } else {
+                $clauses[] = "c.slug = :categorySlug";
+                $params[':categorySlug'] = $categoryParam;
+                $paramTypes[':categorySlug'] = PDO::PARAM_STR;
+            }
         }
 
         if (!empty($clauses)) {
             $query .= ' AND ' . implode(' AND ', $clauses);
         }
 
-        $query .= ' ORDER BY created_at DESC';
+        $query .= ' ORDER BY l.created_at DESC';
 
         $stmt = $conn->prepare($query);
 
         foreach ($params as $placeholder => $value) {
-            $stmt->bindValue($placeholder, $value, PDO::PARAM_STR);
+            $type = $paramTypes[$placeholder] ?? PDO::PARAM_STR;
+            $stmt->bindValue($placeholder, $value, $type);
         }
 
         $stmt->execute();
@@ -168,6 +193,7 @@ try {
                 "campus" => $campus,
                 "minPrice" => $minPrice !== null ? number_format($minPrice, 2, '.', '') : null,
                 "maxPrice" => $maxPrice !== null ? number_format($maxPrice, 2, '.', '') : null,
+                "category" => $categoryParam !== '' ? $categoryParam : null,
             ]
         ], JSON_PRETTY_PRINT);
     }

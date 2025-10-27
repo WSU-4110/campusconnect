@@ -36,6 +36,7 @@ try {
     $title = isset($data['title']) ? trim($data['title']) : '';
     $description = isset($data['description']) ? trim($data['description']) : '';
     $campusLocation = isset($data['campus_location']) ? trim($data['campus_location']) : '';
+    $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : 0;
     $priceValue = isset($data['price']) && $data['price'] !== '' ? $data['price'] : '0.00';
     $price = number_format((float) $priceValue, 2, '.', '');
     $images = [];
@@ -55,9 +56,18 @@ try {
     }
 
     // Validate required fields
-    if ($title === '' || $description === '' || $campusLocation === '') {
+    if ($title === '' || $description === '' || $campusLocation === '' || $categoryId <= 0) {
         http_response_code(400);
         echo json_encode(["success" => false, "error" => "Missing required fields"]);
+        exit;
+    }
+
+    $categoryCheck = $conn->prepare('SELECT id FROM categories WHERE id = :id LIMIT 1');
+    $categoryCheck->bindParam(':id', $categoryId, PDO::PARAM_INT);
+    $categoryCheck->execute();
+    if (!$categoryCheck->fetch(PDO::FETCH_ASSOC)) {
+        http_response_code(400);
+        echo json_encode(["success" => false, "error" => "Invalid category selected"]);
         exit;
     }
 
@@ -65,11 +75,12 @@ try {
 
     // Insert new listing
     $stmt = $conn->prepare(
-        "INSERT INTO listings (user_id, title, description, price, campus_location, status)
-         VALUES (:user_id, :title, :description, :price, :campus_location, 'active')"
+        "INSERT INTO listings (user_id, category_id, title, description, price, campus_location, status)
+         VALUES (:user_id, :category_id, :title, :description, :price, :campus_location, 'active')"
     );
 
     $stmt->bindParam(':user_id', $user['id'], PDO::PARAM_INT);
+    $stmt->bindParam(':category_id', $categoryId, PDO::PARAM_INT);
     $stmt->bindParam(':title', $title, PDO::PARAM_STR);
     $stmt->bindParam(':description', $description, PDO::PARAM_STR);
     $stmt->bindParam(':price', $price, PDO::PARAM_STR);

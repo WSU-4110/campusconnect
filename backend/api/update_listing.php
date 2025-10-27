@@ -33,6 +33,7 @@ try {
     $title = isset($data['title']) ? trim($data['title']) : '';
     $description = isset($data['description']) ? trim($data['description']) : '';
     $campusLocation = isset($data['campus_location']) ? trim($data['campus_location']) : '';
+    $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : 0;
     $priceValue = isset($data['price']) && $data['price'] !== '' ? $data['price'] : '0.00';
     $price = number_format((float) $priceValue, 2, '.', '');
     $images = null;
@@ -54,9 +55,18 @@ try {
         }
     }
 
-    if ($listingId <= 0 || $title === '' || $campusLocation === '') {
+    if ($listingId <= 0 || $title === '' || $campusLocation === '' || $categoryId <= 0) {
         http_response_code(400);
         echo json_encode(["success" => false, "error" => "Missing required fields"]);
+        exit;
+    }
+
+    $categoryCheck = $conn->prepare('SELECT id FROM categories WHERE id = :id LIMIT 1');
+    $categoryCheck->bindParam(':id', $categoryId, PDO::PARAM_INT);
+    $categoryCheck->execute();
+    if (!$categoryCheck->fetch(PDO::FETCH_ASSOC)) {
+        http_response_code(400);
+        echo json_encode(["success" => false, "error" => "Invalid category selected"]);
         exit;
     }
 
@@ -84,7 +94,8 @@ try {
 
         $stmt = $conn->prepare(
             "UPDATE listings 
-             SET title = :title, description = :description, price = :price, campus_location = :campus_location
+             SET title = :title, description = :description, price = :price, campus_location = :campus_location,
+                 category_id = :category_id
              WHERE id = :id"
         );
 
@@ -93,6 +104,7 @@ try {
         $stmt->bindParam(':description', $description, PDO::PARAM_STR);
         $stmt->bindParam(':price', $price, PDO::PARAM_STR);
         $stmt->bindParam(':campus_location', $campusLocation, PDO::PARAM_STR);
+        $stmt->bindParam(':category_id', $categoryId, PDO::PARAM_INT);
 
         if (!$stmt->execute()) {
             throw new PDOException('Failed to update listing');
