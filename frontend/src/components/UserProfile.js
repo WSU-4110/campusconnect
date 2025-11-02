@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuthedFetch } from '../hooks/useAuthedFetch';
+import { RatingDisplay } from './RatingDisplay';
 
 export function UserProfile() {
   const { userId } = useParams();
@@ -118,10 +119,11 @@ export function UserProfile() {
   }
 
   return (
-    <div style={{ padding: '20px', fontFamily: 'Arial', maxWidth: '1000px', margin: '0 auto' }}>
+    <div className="mobile-padding" style={{ padding: '20px', fontFamily: 'Arial', maxWidth: '1000px', margin: '0 auto' }}>
       <div style={{ marginBottom: '20px' }}>
         <button
           onClick={() => navigate('/')}
+          className="touch-target"
           style={{
             background: 'none',
             border: 'none',
@@ -143,7 +145,7 @@ export function UserProfile() {
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
         marginBottom: '24px',
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '24px', marginBottom: '24px' }}>
+        <div className="mobile-profile-header" style={{ display: 'flex', alignItems: 'center', gap: '24px', marginBottom: '24px' }}>
           <div style={{
             width: '100px',
             height: '100px',
@@ -183,7 +185,7 @@ export function UserProfile() {
         </div>
 
         {/* Stats Grid */}
-        <div style={{
+        <div className="mobile-profile-stats" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
           gap: '16px',
@@ -229,6 +231,17 @@ export function UserProfile() {
         </div>
       </div>
 
+      {/* Ratings & Reviews */}
+      <div style={{
+        backgroundColor: 'white',
+        borderRadius: '12px',
+        padding: '32px',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+        marginBottom: '24px',
+      }}>
+        <RatingDisplay userId={userId} />
+      </div>
+
       {/* User's Listings */}
       <div>
         <h2 style={{ marginBottom: '16px', fontSize: '24px', color: '#333' }}>
@@ -246,7 +259,7 @@ export function UserProfile() {
             <p style={{ fontSize: '16px', color: '#666' }}>No listings yet.</p>
           </div>
         ) : (
-          <div style={{
+          <div className="mobile-grid" style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
             gap: '20px',

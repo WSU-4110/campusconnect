@@ -21,6 +21,8 @@ import { ConversationList } from './components/ConversationList';
 import { ConversationDetail } from './components/ConversationDetail';
 import { ContactSellerButton } from './components/ContactSellerButton';
 import { UserProfile } from './components/UserProfile';
+import { RatingDisplay } from './components/RatingDisplay';
+import { RatingModal } from './components/RatingModal';
 import { useAuthedFetch } from './hooks/useAuthedFetch';
 import { useCategories } from './hooks/useCategories';
 import {
@@ -208,15 +210,17 @@ function Listings() {
   return (
     <div style={{ padding: '20px', fontFamily: 'Arial' }}>
       <div
+        className="mobile-header"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           marginBottom: '20px',
+          flexWrap: 'wrap',
         }}
       >
-        <h1>CampusConnect Marketplace!</h1>
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <h1 style={{ margin: 0, fontSize: 'clamp(20px, 4vw, 28px)' }}>CampusConnect Marketplace!</h1>
+        <div className="mobile-nav-buttons" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <Link
             to="/create"
             style={{
@@ -227,6 +231,10 @@ function Listings() {
               textDecoration: 'none',
               fontWeight: 'bold',
               fontSize: '16px',
+              minHeight: '44px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
             + Create Listing
@@ -241,6 +249,10 @@ function Listings() {
               textDecoration: 'none',
               fontWeight: 'bold',
               fontSize: '16px',
+              minHeight: '44px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
             Manage Listings
@@ -255,6 +267,10 @@ function Listings() {
               textDecoration: 'none',
               fontWeight: 'bold',
               fontSize: '16px',
+              minHeight: '44px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
             💬 Messages
@@ -264,6 +280,7 @@ function Listings() {
       </div>
 
       <form
+        className="mobile-filter-form"
         onSubmit={handleFilterSubmit}
         onReset={handleFilterReset}
         style={{
@@ -376,7 +393,7 @@ function Listings() {
           />
         </label>
 
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div className="mobile-filter-buttons" style={{ display: 'flex', gap: '8px' }}>
           <button
             type="submit"
             style={{
@@ -388,6 +405,7 @@ function Listings() {
               borderRadius: '8px',
               fontWeight: 'bold',
               cursor: 'pointer',
+              minHeight: '44px',
             }}
           >
             Apply Filters
@@ -403,6 +421,7 @@ function Listings() {
               borderRadius: '8px',
               fontWeight: 'bold',
               cursor: 'pointer',
+              minHeight: '44px',
             }}
           >
             Reset
@@ -479,6 +498,7 @@ function Listings() {
         <p>No listings found.</p>
       ) : (
         <div
+          className="mobile-grid"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
@@ -490,6 +510,7 @@ function Listings() {
             <Link
               to={`/listing/${item.id}`}
               key={item.id}
+              className="mobile-listing-card"
               style={{
                 border: '1px solid #ddd',
                 borderRadius: '10px',
@@ -498,10 +519,12 @@ function Listings() {
                 backgroundColor: 'white',
                 textDecoration: 'none',
                 color: 'inherit',
+                display: 'block',
               }}
             >
               {item.images && item.images.length > 0 && (
                 <div
+                  className="mobile-listing-image"
                   style={{
                     marginBottom: '10px',
                     height: '160px',
@@ -794,8 +817,8 @@ function CreateListing() {
       : 'Create Listing';
 
   return (
-    <div style={{ padding: '20px', fontFamily: 'Arial', maxWidth: '720px', margin: '0 auto' }}>
-      <h1>Create a New Listing</h1>
+    <div className="mobile-form" style={{ padding: '20px', fontFamily: 'Arial', maxWidth: '720px', margin: '0 auto' }}>
+      <h1 style={{ fontSize: 'clamp(24px, 5vw, 32px)' }}>Create a New Listing</h1>
 
       {error && (
         <div
@@ -1034,7 +1057,7 @@ function CreateListing() {
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+        <div className="mobile-form-buttons" style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
           <button
             type="submit"
             disabled={submitting}
@@ -1048,6 +1071,7 @@ function CreateListing() {
               border: 'none',
               borderRadius: '8px',
               cursor: submitting ? 'not-allowed' : 'pointer',
+              minHeight: '44px',
             }}
           >
             {submitLabel}
@@ -1068,6 +1092,7 @@ function CreateListing() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              minHeight: '44px',
             }}
             onClick={clearSelectedImages}
           >
@@ -1146,16 +1171,19 @@ function ManageListings() {
   if (loading) return <h2 style={{ padding: '20px' }}>Loading...</h2>;
 
   return (
-    <div style={{ padding: '20px', fontFamily: 'Arial' }}>
+    <div className="mobile-padding" style={{ padding: '20px', fontFamily: 'Arial' }}>
       <div
+        className="mobile-header"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           marginBottom: '20px',
+          flexWrap: 'wrap',
+          gap: '12px',
         }}
       >
-        <h1>Manage My Listings</h1>
+        <h1 style={{ margin: 0, fontSize: 'clamp(20px, 4vw, 28px)' }}>Manage My Listings</h1>
         <Link
           to="/"
           style={{
@@ -1165,6 +1193,10 @@ function ManageListings() {
             borderRadius: '8px',
             textDecoration: 'none',
             fontWeight: 'bold',
+            minHeight: '44px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
           ← Back to Home
@@ -1217,7 +1249,7 @@ function ManageListings() {
                 boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ flex: 1 }}>
                   {item.images && item.images.length > 0 && (
                     <div
@@ -1251,10 +1283,11 @@ function ManageListings() {
                     <strong>Status:</strong> {item.status}
                   </p>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginLeft: '20px' }}>
+                <div className="mobile-form-buttons" style={{ display: 'flex', flexDirection: 'row', gap: '10px', width: '100%' }}>
                   <button
                     onClick={() => navigate(`/edit/${item.id}`)}
                     style={{
+                      flex: 1,
                       backgroundColor: '#ffc107',
                       color: '#000',
                       padding: '10px 20px',
@@ -1262,7 +1295,7 @@ function ManageListings() {
                       borderRadius: '5px',
                       fontWeight: 'bold',
                       cursor: 'pointer',
-                      minWidth: '100px',
+                      minHeight: '44px',
                     }}
                   >
                     Edit
@@ -1270,6 +1303,7 @@ function ManageListings() {
                   <button
                     onClick={() => handleDelete(item.id, item.title)}
                     style={{
+                      flex: 1,
                       backgroundColor: '#dc3545',
                       color: 'white',
                       padding: '10px 20px',
@@ -1277,7 +1311,7 @@ function ManageListings() {
                       borderRadius: '5px',
                       fontWeight: 'bold',
                       cursor: 'pointer',
-                      minWidth: '100px',
+                      minHeight: '44px',
                     }}
                   >
                     Delete
@@ -1557,8 +1591,8 @@ function EditListing() {
     : 'Save Changes';
 
   return (
-    <div style={{ padding: '20px', fontFamily: 'Arial', maxWidth: '720px', margin: '0 auto' }}>
-      <h1>Edit Listing</h1>
+    <div className="mobile-form" style={{ padding: '20px', fontFamily: 'Arial', maxWidth: '720px', margin: '0 auto' }}>
+      <h1 style={{ fontSize: 'clamp(24px, 5vw, 32px)' }}>Edit Listing</h1>
 
       {error && (
         <div
@@ -1851,7 +1885,7 @@ function EditListing() {
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+        <div className="mobile-form-buttons" style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
           <button
             type="submit"
             disabled={submitting}
@@ -1865,6 +1899,7 @@ function EditListing() {
               border: 'none',
               borderRadius: '8px',
               cursor: submitting ? 'not-allowed' : 'pointer',
+              minHeight: '44px',
             }}
           >
             {submitLabel}
@@ -1885,6 +1920,7 @@ function EditListing() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              minHeight: '44px',
             }}
             onClick={clearNewImages}
           >
@@ -1898,8 +1934,13 @@ function EditListing() {
 
 function ListingDetail() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const authedFetch = useAuthedFetch();
   const [listing, setListing] = useState(null);
   const [error, setError] = useState('');
+  const [showRatingModal, setShowRatingModal] = useState(false);
+  const [canRate, setCanRate] = useState(false);
+  const [hasRated, setHasRated] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -1936,12 +1977,47 @@ function ListingDetail() {
     };
   }, [id]);
 
+  // Check if user can rate this listing
+  useEffect(() => {
+    if (!listing || !user) {
+      setCanRate(false);
+      return;
+    }
+
+    // Can't rate if you're the seller
+    if (listing.user_id && String(listing.user_id) === String(user.uid)) {
+      setCanRate(false);
+      return;
+    }
+
+    // Check if user already rated
+    async function checkRating() {
+      try {
+        // We need to get the user's database ID first
+        // For now, we'll check if they can rate (will verify in modal)
+        setCanRate(true);
+      } catch (err) {
+        console.error('Error checking rating:', err);
+        setCanRate(false);
+      }
+    }
+
+    checkRating();
+  }, [listing, user]);
+
+  const handleRatingSuccess = () => {
+    setShowRatingModal(false);
+    setHasRated(true);
+    setCanRate(false);
+    // Refresh could be added here to update ratings display
+  };
+
   if (error) return <p style={{ padding: '20px' }}>{error}</p>;
   if (!listing) return <p style={{ padding: '20px' }}>Loading...</p>;
 
   return (
-    <div style={{ padding: '20px' }}>
-      <h2>{listing.title}</h2>
+    <div className="mobile-padding" style={{ padding: '20px' }}>
+      <h2 style={{ fontSize: 'clamp(20px, 5vw, 28px)', wordWrap: 'break-word' }}>{listing.title}</h2>
       {listing.images && listing.images.length > 0 && (
         <div style={{ marginBottom: '20px' }}>
           <div
@@ -1959,7 +2035,7 @@ function ListingDetail() {
             />
           </div>
           {listing.images.length > 1 && (
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <div className="mobile-grid-2" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'flex-start' }}>
               {listing.images.slice(1).map((imageUrl, index) => (
                 <img
                   key={imageUrl}
@@ -1971,6 +2047,7 @@ function ListingDetail() {
                     objectFit: 'cover',
                     borderRadius: '8px',
                     backgroundColor: '#f1f5f9',
+                    maxWidth: '100%',
                   }}
                 />
               ))}
@@ -1990,10 +2067,55 @@ function ListingDetail() {
       <p>
         <strong>Location:</strong> {listing.campus_location}
       </p>
+      
+      {/* Seller Info */}
+      <div style={{ marginTop: '20px', marginBottom: '20px', padding: '16px', backgroundColor: '#f8f9fa', borderRadius: '8px' }}>
+        <p style={{ margin: '0 0 12px 0', fontSize: '14px', color: '#666' }}>
+          <strong>Sold by:</strong>{' '}
+          <Link to={`/profile/${listing.user_id}`} style={{ color: '#007bff', textDecoration: 'none' }}>
+            View Seller Profile →
+          </Link>
+        </p>
+        {canRate && !hasRated && (
+          <button
+            onClick={() => setShowRatingModal(true)}
+            style={{
+              backgroundColor: '#ffc107',
+              color: '#333',
+              border: 'none',
+              borderRadius: '8px',
+              padding: '10px 20px',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+              fontSize: '14px',
+            }}
+          >
+            ⭐ Rate This Seller
+          </button>
+        )}
+      </div>
+
       <div style={{ marginTop: '20px', marginBottom: '20px' }}>
         <ContactSellerButton listingId={listing.id} sellerId={listing.user_id} />
       </div>
+
+      {/* Ratings for this listing */}
+      <div style={{ marginTop: '32px', marginBottom: '20px' }}>
+        <RatingDisplay listingId={listing.id} />
+      </div>
+
       <Link to="/">⬅ Back to Listings</Link>
+
+      {/* Rating Modal */}
+      {showRatingModal && listing && (
+        <RatingModal
+          listingId={listing.id}
+          rateeId={listing.user_id}
+          listingTitle={listing.title}
+          onClose={() => setShowRatingModal(false)}
+          onSuccess={handleRatingSuccess}
+        />
+      )}
     </div>
   );
 }

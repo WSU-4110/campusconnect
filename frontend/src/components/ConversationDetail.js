@@ -211,7 +211,7 @@ export function ConversationDetail() {
       fontFamily: 'Arial',
     }}>
       {/* Header */}
-      <div style={{
+      <div className="mobile-conversation-header" style={{
         borderBottom: '1px solid #ddd',
         padding: '16px 20px',
         backgroundColor: 'white',
@@ -221,6 +221,7 @@ export function ConversationDetail() {
       }}>
         <button
           onClick={() => navigate('/messages')}
+          className="touch-target"
           style={{
             background: 'none',
             border: 'none',
@@ -323,7 +324,9 @@ export function ConversationDetail() {
                     </div>
                   )}
                   
-                  <div style={{
+                  <div
+                    className="mobile-message-bubble"
+                    style={{
                     maxWidth: '70%',
                     display: 'flex',
                     flexDirection: 'column',
@@ -400,6 +403,8 @@ export function ConversationDetail() {
               padding: '12px 24px',
               fontWeight: 'bold',
               cursor: sending ? 'not-allowed' : 'pointer',
+              minHeight: '44px',
+              minWidth: '80px',
             }}
           >
             {sending ? 'Sending...' : 'Send'}

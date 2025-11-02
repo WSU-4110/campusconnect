@@ -76,9 +76,9 @@ export function ConversationList() {
   }
 
   return (
-    <div style={{ padding: '20px', fontFamily: 'Arial' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h1>Messages</h1>
+    <div className="mobile-padding mobile-message-list" style={{ padding: '20px', fontFamily: 'Arial' }}>
+      <div className="mobile-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+        <h1 style={{ margin: 0, fontSize: 'clamp(20px, 4vw, 28px)' }}>Messages</h1>
         <Link
           to="/"
           style={{
@@ -88,6 +88,10 @@ export function ConversationList() {
             borderRadius: '8px',
             textDecoration: 'none',
             fontWeight: 'bold',
+            minHeight: '44px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
           ← Back to Listings
@@ -136,6 +140,7 @@ export function ConversationList() {
             <div
               key={conv.conversation_id}
               onClick={() => navigate(`/messages/${conv.listing_id}/${conv.other_user.id}`)}
+              className="mobile-message-item"
               style={{
                 border: '1px solid #ddd',
                 borderRadius: '10px',
@@ -146,14 +151,19 @@ export function ConversationList() {
                 display: 'flex',
                 gap: '16px',
                 transition: 'all 0.2s ease',
+                minHeight: '44px',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#f8f9fa';
-                e.currentTarget.style.transform = 'translateY(-2px)';
+                if (window.matchMedia('(hover: hover)').matches) {
+                  e.currentTarget.style.backgroundColor = '#f8f9fa';
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                }
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'white';
-                e.currentTarget.style.transform = 'translateY(0)';
+                if (window.matchMedia('(hover: hover)').matches) {
+                  e.currentTarget.style.backgroundColor = 'white';
+                  e.currentTarget.style.transform = 'translateY(0)';
+                }
               }}
             >
               {conv.listing_image && (
