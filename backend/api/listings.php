@@ -57,7 +57,10 @@ try {
         if ($listing) {
             $images = fetchImagesForListingIds($conn, [$listing['id']]);
             $listing['images'] = $images[$listing['id']] ?? [];
-            echo json_encode($listing, JSON_PRETTY_PRINT);
+            echo json_encode([
+                "success" => true,
+                "data" => $listing
+            ], JSON_PRETTY_PRINT);
         } else {
             http_response_code(404);
             echo json_encode(["success" => false, "error" => "Listing not found"]);

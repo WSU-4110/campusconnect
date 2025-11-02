@@ -54,20 +54,24 @@ export function UserProfile() {
     async function loadListings() {
       try {
         setListingsLoading(true);
-        // We need to load listings for this user - we'll need to modify listings.php or create new endpoint
-        // For now, let's use a simple fetch
         const response = await fetch(`${process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080/api'}/listings.php`);
         const data = await response.json();
         
-        if (!cancelled && data.data) {
-          // Filter listings by this user (client-side filtering - not ideal but works for MVP)
-          const userListings = data.data.filter(listing => listing.user_id == userId);
-          setListings(userListings);
+        if (!cancelled) {
+          if (response.ok && data.success && Array.isArray(data.data)) {
+            // Filter listings by this user (client-side filtering - not ideal but works for MVP)
+            const userListings = data.data.filter(listing => listing.user_id == userId);
+            setListings(userListings);
+          } else {
+            console.error('Failed to load listings:', data.error || 'Unknown error');
+            setListings([]);
+          }
           setListingsLoading(false);
         }
       } catch (err) {
         if (!cancelled) {
           console.error('Error fetching listings:', err);
+          setListings([]);
           setListingsLoading(false);
         }
       }

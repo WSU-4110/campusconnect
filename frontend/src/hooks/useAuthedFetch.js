@@ -27,27 +27,40 @@ export function useAuthedFetch() {
         headers.Authorization = `Bearer ${token}`;
       }
 
-      const response = await fetch(url, {
-        ...options,
-        headers,
-      });
+      try {
+        const response = await fetch(url, {
+          ...options,
+          headers,
+        });
 
-      if (requireAuth && response.status === 401) {
-        const fresh = await refreshIdToken();
-        if (fresh) {
-          const retryHeaders = { ...headers, Authorization: `Bearer ${fresh}` };
-          return fetch(url, {
-            ...options,
-            headers: retryHeaders,
-          });
+        if (requireAuth && response.status === 401) {
+          const fresh = await refreshIdToken();
+          if (fresh) {
+            const retryHeaders = { ...headers, Authorization: `Bearer ${fresh}` };
+            return fetch(url, {
+              ...options,
+              headers: retryHeaders,
+            });
+          }
         }
-      }
 
-      return response;
+        return response;
+      } catch (err) {
+        // Check if it's a connection error
+        if (err.message === 'Failed to fetch' || err.name === 'TypeError') {
+          const connectionError = new Error('Backend server is not running. Please start the API server.');
+          connectionError.name = 'ConnectionError';
+          connectionError.isConnectionError = true;
+          throw connectionError;
+        }
+        throw err;
+      }
     },
     [idToken, refreshIdToken]
   );
 }
+
+
 
 
 

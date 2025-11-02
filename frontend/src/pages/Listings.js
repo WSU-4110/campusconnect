@@ -9,11 +9,17 @@ export default function Listings() {
     fetch("http://localhost:8080/api/listings.php")
       .then((res) => res.json())
       .then((data) => {
-        setListings(data.data || data || []);
+        if (data.success && Array.isArray(data.data)) {
+          setListings(data.data);
+        } else {
+          console.error("Failed to load listings:", data.error || "Unknown error");
+          setListings([]);
+        }
         setLoading(false);
       })
       .catch((err) => {
         console.error("Error fetching listings:", err);
+        setListings([]);
         setLoading(false);
       });
   }, []);

@@ -12,14 +12,22 @@ export default function ManageListings() {
   }, []);
 
   const fetchUserListings = () => {
-    fetch(`http://localhost:8080/api/listings.php?user_id=${currentUserId}`)
+    fetch(`http://localhost:8080/api/listings.php`)
       .then((res) => res.json())
       .then((data) => {
-        setListings(data.data || data || []);
+        if (data.success && Array.isArray(data.data)) {
+          // Filter by user_id client-side (API should use scope=mine with auth)
+          const userListings = data.data.filter(listing => listing.user_id == currentUserId);
+          setListings(userListings);
+        } else {
+          console.error("Failed to load listings:", data.error || "Unknown error");
+          setListings([]);
+        }
         setLoading(false);
       })
       .catch((err) => {
         console.error("Error fetching listings:", err);
+        setListings([]);
         setLoading(false);
       });
   };

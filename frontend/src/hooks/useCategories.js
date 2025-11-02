@@ -57,7 +57,11 @@ export function useCategories() {
       .catch((err) => {
         if (!active) return;
         console.error('Failed to load categories:', err);
-        setError('Unable to load categories right now.');
+        if (err.isConnectionError) {
+          setError('Backend server is not running. Please start the API server at http://localhost:8080');
+        } else {
+          setError('Unable to load categories right now.');
+        }
         setCategories([]);
         setLoading(false);
       });
@@ -77,7 +81,11 @@ export function useCategories() {
         return payload;
       } catch (err) {
         console.error('Failed to refresh categories:', err);
-        setError('Unable to load categories right now.');
+        if (err.isConnectionError) {
+          setError('Backend server is not running. Please start the API server at http://localhost:8080');
+        } else {
+          setError('Unable to load categories right now.');
+        }
         setCategories([]);
         throw err;
       } finally {

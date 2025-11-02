@@ -8,7 +8,17 @@ export default function ListingDetail() {
   useEffect(() => {
     fetch(`http://localhost:8080/api/listings.php?id=${id}`)
       .then((res) => res.json())
-      .then((data) => setListing(data));
+      .then((data) => {
+        if (data.success && data.data) {
+          setListing(data.data);
+        } else {
+          setListing({ error: data.error || 'Listing not found' });
+        }
+      })
+      .catch((err) => {
+        console.error('Error fetching listing:', err);
+        setListing({ error: 'Failed to load listing' });
+      });
   }, [id]);
 
   if (!listing) return <p>Loading...</p>;

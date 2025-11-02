@@ -190,7 +190,11 @@ function Listings() {
         if (!cancelled) {
           console.error('Error fetching listings:', err);
           setListings([]);
-          setError('Unable to load listings right now. Please try again.');
+          if (err.isConnectionError) {
+            setError('Backend server is not running. Please start the API server at http://localhost:8080');
+          } else {
+            setError('Unable to load listings right now. Please try again.');
+          }
         }
       } finally {
         if (!cancelled) {
@@ -1449,23 +1453,24 @@ function EditListing() {
         const data = await response.json();
         if (!active) return;
 
-        if (data.error) {
-          setError('Listing not found');
+        if (!data.success || !data.data || data.error) {
+          setError(data.error || 'Listing not found');
           setLoading(false);
           return;
         }
 
+        const listing = data.data;
         setFormData({
-          title: data.title || '',
-          description: data.description || '',
-          price: data.price || '',
-          campus_location: data.campus_location || '',
+          title: listing.title || '',
+          description: listing.description || '',
+          price: listing.price || '',
+          campus_location: listing.campus_location || '',
           category_id:
-            data.category_id !== undefined && data.category_id !== null
-              ? String(data.category_id)
+            listing.category_id !== undefined && listing.category_id !== null
+              ? String(listing.category_id)
               : '',
         });
-        const initialImages = Array.isArray(data.images) ? data.images : [];
+        const initialImages = Array.isArray(listing.images) ? listing.images : [];
         setExistingImages(initialImages);
         setImagesToRemove([]);
         clearNewImages();
@@ -1950,19 +1955,20 @@ function ListingDetail() {
         const response = await fetch(`${API_BASE_URL}/listings.php?id=${id}`);
         const data = await response.json();
         if (!active) return;
-        if (data.error) {
-          setError(data.error);
+        if (!data.success || !data.data || data.error) {
+          setError(data.error || 'Listing not found');
           return;
         }
+        const listing = data.data;
         setListing({
-          ...data,
+          ...listing,
           category_id:
-            data.category_id !== undefined && data.category_id !== null
-              ? String(data.category_id)
+            listing.category_id !== undefined && listing.category_id !== null
+              ? String(listing.category_id)
               : '',
-          category_name: data.category_name || '',
-          category_slug: data.category_slug || '',
-          images: Array.isArray(data.images) ? data.images : [],
+          category_name: listing.category_name || '',
+          category_slug: listing.category_slug || '',
+          images: Array.isArray(listing.images) ? listing.images : [],
         });
       } catch (err) {
         if (active) {

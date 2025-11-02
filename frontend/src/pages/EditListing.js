@@ -19,16 +19,17 @@ export default function EditListing() {
     fetch(`http://localhost:8080/api/listings.php?id=${id}`)
       .then((res) => res.json())
       .then((data) => {
-        if (data.error) {
-          setError("Listing not found");
+        if (!data.success || !data.data || data.error) {
+          setError(data.error || "Listing not found");
           setLoading(false);
           return;
         }
+        const listing = data.data;
         setFormData({
-          title: data.title || "",
-          description: data.description || "",
-          price: data.price || "",
-          campus_location: data.campus_location || "",
+          title: listing.title || "",
+          description: listing.description || "",
+          price: listing.price || "",
+          campus_location: listing.campus_location || "",
         });
         setLoading(false);
       })
