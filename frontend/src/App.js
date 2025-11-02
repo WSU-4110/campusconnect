@@ -13,307 +13,35 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from 'firebase/auth';
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { auth, storage } from './firebase';
+import { auth } from './firebase';
 import { useAuth } from './context/AuthContext';
-
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080/api';
-
-// Lightweight client-side cache for listings to reduce refetch delays
-let LISTINGS_CACHE = null;
-let LISTINGS_CACHE_AT = 0;
-const LISTINGS_CACHE_TTL = 30000; // 30s
-
-// Cache frequently-used category metadata
-let CATEGORIES_CACHE = null;
-let CATEGORIES_CACHE_AT = 0;
-const CATEGORIES_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
-
-const CAMPUS_OPTIONS = [
-  'Main Campus',
-  'North Campus',
-  'South Campus',
-  'East Campus',
-  'West Campus',
-];
-
-function createDefaultFilters() {
-  return {
-    q: '',
-    campus: '',
-    minPrice: '',
-    maxPrice: '',
-    category: '',
-  };
-}
-
-function normalizeListingImages(listingsArray) {
-  if (!Array.isArray(listingsArray)) {
-    return [];
-  }
-
-  return listingsArray.map((item) => ({
-    ...item,
-    images: Array.isArray(item.images) ? item.images : [],
-    category_id:
-      item.category_id !== undefined && item.category_id !== null
-        ? String(item.category_id)
-        : '',
-    category_name: item.category_name || '',
-    category_slug: item.category_slug || '',
-  }));
-}
-
-const MAX_IMAGES_PER_LISTING = 6;
-const MAX_IMAGE_SIZE_MB = 5;
-
-function sanitizeFileName(name) {
-  return name.replace(/[^a-z0-9.\-_]+/gi, '_');
-}
-
-async function uploadListingImages(userId, files, onProgress) {
-  if (!files || files.length === 0) {
-    return [];
-  }
-
-  const uploadedUrls = [];
-  const ownerFolder = userId || 'anonymous';
-
-  try {
-    for (let index = 0; index < files.length; index += 1) {
-      const file = files[index];
-      const safeName = sanitizeFileName(file.name || `image-${index}`);
-      const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const storagePath = `listings/${ownerFolder}/${uniqueSuffix}-${safeName}`;
-
-      const storageRef = ref(storage, storagePath);
-      const snapshot = await uploadBytes(storageRef, file);
-      const url = await getDownloadURL(snapshot.ref);
-      uploadedUrls.push(url);
-
-      if (typeof onProgress === 'function') {
-        onProgress((index + 1) / files.length);
-      }
-    }
-  } catch (error) {
-    error.uploadedUrls = uploadedUrls;
-    throw error;
-  }
-
-  return uploadedUrls;
-}
-
-async function deleteListingImages(urls) {
-  if (!urls || urls.length === 0) {
-    return;
-  }
-
-  await Promise.all(
-    urls.map(async (imageUrl) => {
-      try {
-        const fileRef = ref(storage, imageUrl);
-        await deleteObject(fileRef);
-      } catch (err) {
-        // Swallow deletion errors but log for debugging.
-        console.warn('Failed to delete image from storage', imageUrl, err);
-      }
-    })
-  );
-}
-
-function useAuthedFetch() {
-  const { idToken, refreshIdToken } = useAuth();
-
-  return useCallback(
-    async (path, options = {}, requireAuth = true) => {
-      const url = `${API_BASE_URL}${path}`;
-      const headers = { ...(options.headers || {}) };
-
-      if (options.body && !headers['Content-Type']) {
-        headers['Content-Type'] = 'application/json';
-      }
-
-      let token = idToken;
-
-      if (requireAuth) {
-        if (!token) {
-          token = await refreshIdToken();
-        }
-        if (!token) {
-          throw new Error('Authentication required');
-        }
-        headers.Authorization = `Bearer ${token}`;
-      }
-
-      const response = await fetch(url, {
-        ...options,
-        headers,
-      });
-
-      if (requireAuth && response.status === 401) {
-        const fresh = await refreshIdToken();
-        if (fresh) {
-          const retryHeaders = { ...headers, Authorization: `Bearer ${fresh}` };
-          return fetch(url, {
-            ...options,
-            headers: retryHeaders,
-          });
-        }
-      }
-
-      return response;
-    },
-    [idToken, refreshIdToken]
-  );
-}
-
-function useCategories() {
-  const authedFetch = useAuthedFetch();
-  const now = Date.now();
-  const hasFreshCache =
-    CATEGORIES_CACHE && now - CATEGORIES_CACHE_AT < CATEGORIES_CACHE_TTL;
-
-  const [categories, setCategories] = useState(hasFreshCache ? CATEGORIES_CACHE : []);
-  const [loading, setLoading] = useState(!hasFreshCache);
-  const [error, setError] = useState('');
-
-  const fetchCategories = useCallback(
-    async (forceRefresh = false) => {
-      const currentTime = Date.now();
-      if (
-        !forceRefresh &&
-        CATEGORIES_CACHE &&
-        currentTime - CATEGORIES_CACHE_AT < CATEGORIES_CACHE_TTL
-      ) {
-        return CATEGORIES_CACHE;
-      }
-
-      const response = await authedFetch('/categories.php', {}, false);
-      const data = await response.json();
-
-      if (!response.ok || data.success === false) {
-        const reason = data.error || 'Failed to load categories';
-        throw new Error(reason);
-      }
-
-      const payload = Array.isArray(data.data) ? data.data : [];
-      CATEGORIES_CACHE = payload;
-      CATEGORIES_CACHE_AT = Date.now();
-      return payload;
-    },
-    [authedFetch]
-  );
-
-  useEffect(() => {
-    if (!loading) {
-      return;
-    }
-
-    let active = true;
-
-    fetchCategories(false)
-      .then((payload) => {
-        if (!active) return;
-        setCategories(payload);
-        setError('');
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (!active) return;
-        console.error('Failed to load categories:', err);
-        setError('Unable to load categories right now.');
-        setCategories([]);
-        setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [fetchCategories, loading]);
-
-  const refreshCategories = useCallback(
-    async (forceNetwork = false) => {
-      try {
-        setLoading(true);
-        const payload = await fetchCategories(forceNetwork);
-        setCategories(payload);
-        setError('');
-        return payload;
-      } catch (err) {
-        console.error('Failed to refresh categories:', err);
-        setError('Unable to load categories right now.');
-        setCategories([]);
-        throw err;
-      } finally {
-        setLoading(false);
-      }
-    },
-    [fetchCategories]
-  );
-
-  return useMemo(
-    () => ({
-      categories,
-      categoriesLoading: loading,
-      categoriesError: error,
-      refreshCategories,
-    }),
-    [categories, error, loading, refreshCategories]
-  );
-}
-
-function RequireAuth({ children }) {
-  const { user, loading } = useAuth();
-  const location = useLocation();
-
-  if (loading) {
-    return <p style={{ padding: '20px' }}>Checking session…</p>;
-  }
-
-  if (!user) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
-  }
-
-  return children;
-}
-
-function LogoutButton() {
-  const { signOut } = useAuth();
-  const navigate = useNavigate();
-  const [signingOut, setSigningOut] = useState(false);
-
-  const handleLogout = async () => {
-    try {
-      setSigningOut(true);
-      await signOut();
-      LISTINGS_CACHE = null;
-      LISTINGS_CACHE_AT = 0;
-      navigate('/login', { replace: true });
-    } catch (err) {
-      console.error('Error signing out', err);
-      setSigningOut(false);
-    }
-  };
-
-  return (
-    <button
-      onClick={handleLogout}
-      disabled={signingOut}
-      style={{
-        backgroundColor: '#6c757d',
-        color: 'white',
-        padding: '12px 24px',
-        borderRadius: '8px',
-        border: 'none',
-        fontWeight: 'bold',
-        fontSize: '16px',
-        cursor: signingOut ? 'not-allowed' : 'pointer',
-      }}
-    >
-      {signingOut ? 'Signing out…' : 'Logout'}
-    </button>
-  );
-}
+import { RequireAuth } from './components/RequireAuth';
+import { LogoutButton } from './components/LogoutButton';
+import { ConversationList } from './components/ConversationList';
+import { ConversationDetail } from './components/ConversationDetail';
+import { ContactSellerButton } from './components/ContactSellerButton';
+import { UserProfile } from './components/UserProfile';
+import { useAuthedFetch } from './hooks/useAuthedFetch';
+import { useCategories } from './hooks/useCategories';
+import {
+  API_BASE_URL,
+  CAMPUS_OPTIONS,
+  MAX_IMAGES_PER_LISTING,
+  MAX_IMAGE_SIZE_MB,
+  LISTINGS_CACHE_TTL,
+} from './utils/constants';
+import {
+  createDefaultFilters,
+  normalizeListingImages,
+  getListingsCache,
+  setListingsCache,
+  clearListingsCache,
+  isListingsCacheValid,
+} from './utils/listingHelpers';
+import {
+  uploadListingImages,
+  deleteListingImages,
+} from './utils/imageUpload';
 
 function Listings() {
   const [listings, setListings] = useState([]);
@@ -399,8 +127,7 @@ function Listings() {
     const reset = createDefaultFilters();
     setFilters(reset);
     setAppliedFilters(reset);
-    LISTINGS_CACHE = null;
-    LISTINGS_CACHE_AT = 0;
+    clearListingsCache();
     setError('');
     setLoading(true);
   };
@@ -414,8 +141,8 @@ function Listings() {
 
     async function loadListings() {
       try {
-        if (!filtersActive && LISTINGS_CACHE && now - LISTINGS_CACHE_AT < LISTINGS_CACHE_TTL) {
-          setListings(LISTINGS_CACHE);
+        if (!filtersActive && isListingsCacheValid(LISTINGS_CACHE_TTL)) {
+          setListings(getListingsCache());
           setError('');
           setLoading(false);
           return;
@@ -454,8 +181,7 @@ function Listings() {
           setListings(items);
           setError('');
           if (!filtersActive) {
-            LISTINGS_CACHE = items;
-            LISTINGS_CACHE_AT = Date.now();
+            setListingsCache(items);
           }
         }
       } catch (err) {
@@ -518,6 +244,20 @@ function Listings() {
             }}
           >
             Manage Listings
+          </Link>
+          <Link
+            to="/messages"
+            style={{
+              backgroundColor: '#6c757d',
+              color: 'white',
+              padding: '12px 24px',
+              borderRadius: '8px',
+              textDecoration: 'none',
+              fontWeight: 'bold',
+              fontSize: '16px',
+            }}
+          >
+            💬 Messages
           </Link>
           <LogoutButton />
         </div>
@@ -910,45 +650,96 @@ function CreateListing() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setSubmitting(true);
+    console.log('Form submitted!', formData);
+    
+    // Reset errors
     setError('');
     setImageError('');
     setUploadProgress(0);
 
-    if (!formData.category_id) {
-      setSubmitting(false);
-      setError('Please select a category for your listing.');
+    // Validate required fields
+    const errors = [];
+    if (!formData.title || formData.title.trim() === '') {
+      errors.push('Title is required');
+    }
+    if (!formData.description || formData.description.trim() === '') {
+      errors.push('Description is required');
+    }
+    if (!formData.campus_location || formData.campus_location === '') {
+      errors.push('Campus location is required');
+    }
+    if (!formData.category_id || formData.category_id === '') {
+      errors.push('Category is required');
+    }
+
+    if (errors.length > 0) {
+      setError(errors.join('. '));
       return;
     }
+
+    const categoryIdNum = parseInt(formData.category_id, 10);
+    if (isNaN(categoryIdNum) || categoryIdNum <= 0) {
+      setError('Invalid category selected. Please try again.');
+      return;
+    }
+    
+    console.log('Category validation passed:', categoryIdNum);
+    
+    setSubmitting(true);
 
     const submitData = {
       ...formData,
       price: formData.price === '' ? '0.00' : formData.price,
-      category_id: parseInt(formData.category_id, 10),
+      category_id: categoryIdNum,
     };
 
     const currentUser = auth.currentUser;
     const userId = currentUser ? currentUser.uid : '';
+    console.log('User ID:', userId, 'Current user:', currentUser);
 
-    let uploadedUrls = [];
-
-    try {
-      uploadedUrls = await uploadListingImages(
-        userId,
-        imageFilesRef.current.map((item) => item.file),
-        (progress) => setUploadProgress(progress)
-      );
-    } catch (uploadErr) {
-      const partialUploads = uploadErr.uploadedUrls || [];
-      if (partialUploads.length > 0) {
-        await deleteListingImages(partialUploads);
-      }
+    if (!userId) {
       setSubmitting(false);
-      setError(uploadErr.message ? `Image upload failed: ${uploadErr.message}` : 'Image upload failed.');
+      setError('You must be logged in to create a listing.');
       return;
     }
 
+    let uploadedUrls = [];
+
+    // Try to upload images, but don't block listing creation if it fails
+    if (imageFilesRef.current.length > 0) {
+      try {
+        console.log('Starting image upload...');
+        console.log('imageFilesRef.current:', imageFilesRef.current);
+        const filesToUpload = imageFilesRef.current.map((item) => item.file).filter(Boolean);
+        console.log('Files to upload:', filesToUpload.length, filesToUpload);
+        uploadedUrls = await uploadListingImages(
+          userId,
+          filesToUpload,
+          (progress) => setUploadProgress(progress)
+        );
+        console.log('Image upload complete, URLs:', uploadedUrls);
+      } catch (uploadErr) {
+        console.warn('Image upload failed (continuing without images):', uploadErr);
+        // Clean up any partial uploads
+        const partialUploads = uploadErr.uploadedUrls || [];
+        if (partialUploads.length > 0) {
+          try {
+            await deleteListingImages(partialUploads);
+          } catch (deleteErr) {
+            console.warn('Failed to clean up partial uploads:', deleteErr);
+          }
+        }
+        // Continue with empty array - listing will be created without images
+        uploadedUrls = [];
+        // Show a non-blocking warning instead of error
+        setImageError('Note: Images could not be uploaded. Listing will be created without photos.');
+      }
+    } else {
+      console.log('No images to upload');
+    }
+
     try {
+      console.log('Submitting listing data:', { ...submitData, images: uploadedUrls });
       const response = await authedFetch(
         '/create_listing.php',
         {
@@ -960,13 +751,14 @@ function CreateListing() {
         },
         true
       );
+      console.log('Response status:', response.status);
 
       const data = await response.json();
+      console.log('Response data:', data);
 
       if (data.success) {
         alert('Listing created successfully!');
-        LISTINGS_CACHE = null;
-        LISTINGS_CACHE_AT = 0;
+        clearListingsCache();
         clearSelectedImages();
         setFormData({
           title: '',
@@ -983,6 +775,7 @@ function CreateListing() {
         }
       }
     } catch (err) {
+      console.error('Error submitting listing:', err);
       setError('Error connecting to server: ' + err.message);
       if (uploadedUrls.length > 0) {
         await deleteListingImages(uploadedUrls);
@@ -1018,7 +811,7 @@ function CreateListing() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+      <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
         <div>
           <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Title *</label>
           <input
@@ -1161,20 +954,23 @@ function CreateListing() {
         </div>
 
         <div>
-          <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Photos <span style={{ color: '#666', fontWeight: 'normal' }}>(optional)</span></label>
+          <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Photos <span style={{ color: '#666', fontWeight: 'normal' }}>(optional - currently disabled)</span></label>
           <input
             type="file"
             accept="image/*"
             multiple
             onChange={handleImageSelect}
-            disabled={submitting}
+            disabled={true}
             style={{
               display: 'block',
               marginBottom: '8px',
+              opacity: 0.6,
+              cursor: 'not-allowed',
             }}
+            title="Image uploads are temporarily disabled. Configure Firebase Storage to enable this feature."
           />
-          <small style={{ display: 'block', color: '#6b7280' }}>
-            Up to {MAX_IMAGES_PER_LISTING} images, {MAX_IMAGE_SIZE_MB}MB max each.
+          <small style={{ display: 'block', color: '#6b7280', fontStyle: 'italic' }}>
+            Image uploads are temporarily disabled. You can create listings without photos. To enable image uploads, configure Firebase Storage billing.
           </small>
           {imageError && (
             <div
@@ -1335,8 +1131,7 @@ function ManageListings() {
             await deleteListingImages(data.deleted_images);
           }
           alert('Listing removed successfully!');
-          LISTINGS_CACHE = null;
-          LISTINGS_CACHE_AT = 0;
+          clearListingsCache();
           fetchUserListings();
         } else {
           alert('Failed to delete listing: ' + (data.error || 'Unknown error'));
@@ -1726,8 +1521,7 @@ function EditListing() {
         setImagesToRemove([]);
         setExistingImages(finalImages);
         alert('Listing updated successfully!');
-        LISTINGS_CACHE = null;
-        LISTINGS_CACHE_AT = 0;
+        clearListingsCache();
         navigate('/manage');
       } else {
         setError(data.error || 'Failed to update listing');
@@ -2196,6 +1990,9 @@ function ListingDetail() {
       <p>
         <strong>Location:</strong> {listing.campus_location}
       </p>
+      <div style={{ marginTop: '20px', marginBottom: '20px' }}>
+        <ContactSellerButton listingId={listing.id} sellerId={listing.user_id} />
+      </div>
       <Link to="/">⬅ Back to Listings</Link>
     </div>
   );
@@ -2231,8 +2028,7 @@ function Login() {
 
     try {
       await signInWithEmailAndPassword(auth, formState.email, formState.password);
-      LISTINGS_CACHE = null;
-      LISTINGS_CACHE_AT = 0;
+      clearListingsCache();
       navigate(from, { replace: true });
     } catch (err) {
       setError(err.message || 'Failed to sign in. Please try again.');
@@ -2317,8 +2113,7 @@ function Signup() {
     setSubmitting(true);
     try {
       await createUserWithEmailAndPassword(auth, formState.email, formState.password);
-      LISTINGS_CACHE = null;
-      LISTINGS_CACHE_AT = 0;
+      clearListingsCache();
       navigate('/', { replace: true });
     } catch (err) {
       setError(err.message || 'Failed to create account. Please try again.');
@@ -2523,6 +2318,23 @@ export default function App() {
             </RequireAuth>
           }
         />
+        <Route
+          path="/messages"
+          element={
+            <RequireAuth>
+              <ConversationList />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/messages/:listingId/:otherUserId"
+          element={
+            <RequireAuth>
+              <ConversationDetail />
+            </RequireAuth>
+          }
+        />
+        <Route path="/profile/:userId" element={<UserProfile />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="*" element={<Navigate to="/" replace />} />

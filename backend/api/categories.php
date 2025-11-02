@@ -1,21 +1,15 @@
 <?php
-header("Access-Control-Allow-Origin: http://localhost:3000");
-header("Access-Control-Allow-Methods: GET, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization");
-header("Content-Type: application/json; charset=UTF-8");
+require_once __DIR__ . '/_cors.php';
+require_once __DIR__ . '/_bootstrap.php';
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit;
-}
+handleCorsPreflight();
+setCorsHeaders();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     http_response_code(405);
     echo json_encode(["success" => false, "error" => "Method not allowed"]);
     exit;
 }
-
-require_once __DIR__ . '/_bootstrap.php';
 
 $dbClass = new Database();
 $conn = $dbClass->getConnection();
@@ -41,10 +35,11 @@ try {
         "count" => count($categories)
     ], JSON_PRETTY_PRINT);
 } catch (PDOException $e) {
+    error_log('Categories API error: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode([
         "success" => false,
-        "error" => "Query failed: " . $e->getMessage()
+        "error" => "An error occurred while processing your request"
     ]);
 }
 ?>

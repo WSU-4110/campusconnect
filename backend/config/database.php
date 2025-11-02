@@ -109,10 +109,9 @@ class Database {
     }
 
     private function reportConnectionError(PDOException $exception): void {
+        // Log detailed error for debugging, but don't expose to user
         error_log('Database connection error: ' . $exception->getMessage());
-        echo 'Connection error: ' . $exception->getMessage();
+        error_log('Connection error code: ' . $exception->getCode());
+        // Don't echo the error - let the calling code handle it
     }
 }
-
-?>
-

@@ -1,17 +1,9 @@
 <?php
-// --- CORS ---
-header("Access-Control-Allow-Origin: http://localhost:3000");
-header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization");
-header("Content-Type: application/json; charset=UTF-8");
-
-// Handle preflight
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit;
-}
-
+require_once __DIR__ . '/_cors.php';
 require_once __DIR__ . '/_bootstrap.php';
+
+handleCorsPreflight();
+setCorsHeaders();
 
 function fetchImagesForListingIds(PDO $conn, array $listingIds): array
 {
@@ -100,12 +92,17 @@ try {
             "count" => count($listings)
         ], JSON_PRETTY_PRINT);
     } else {
-        // --- All listings with optional filters ---
+        // --- All listings with optional filters and pagination ---
         $search = isset($_GET['q']) ? trim($_GET['q']) : '';
         $campus = isset($_GET['campus']) ? trim($_GET['campus']) : '';
         $minPriceInput = $_GET['minPrice'] ?? '';
         $maxPriceInput = $_GET['maxPrice'] ?? '';
         $categoryParam = isset($_GET['category']) ? trim($_GET['category']) : '';
+        
+        // Pagination parameters
+        $page = isset($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
+        $limit = isset($_GET['limit']) ? min(max(1, (int) $_GET['limit']), 100) : 50; // Max 100 per page
+        $offset = ($page - 1) * $limit;
 
         $minPrice = is_numeric($minPriceInput) ? (float) $minPriceInput : null;
         $maxPrice = is_numeric($maxPriceInput) ? (float) $maxPriceInput : null;
@@ -163,7 +160,21 @@ try {
             $query .= ' AND ' . implode(' AND ', $clauses);
         }
 
-        $query .= ' ORDER BY l.created_at DESC';
+        // Get total count for pagination (before adding LIMIT/OFFSET)
+        $countQuery = "SELECT COUNT(*) as total FROM listings l INNER JOIN categories c ON c.id = l.category_id WHERE l.status = 'active'";
+        if (!empty($clauses)) {
+            $countQuery .= ' AND ' . implode(' AND ', $clauses);
+        }
+        
+        $countStmt = $conn->prepare($countQuery);
+        foreach ($params as $placeholder => $value) {
+            $type = $paramTypes[$placeholder] ?? PDO::PARAM_STR;
+            $countStmt->bindValue($placeholder, $value, $type);
+        }
+        $countStmt->execute();
+        $totalCount = (int) $countStmt->fetch(PDO::FETCH_ASSOC)['total'];
+
+        $query .= ' ORDER BY l.created_at DESC LIMIT :limit OFFSET :offset';
 
         $stmt = $conn->prepare($query);
 
@@ -171,6 +182,9 @@ try {
             $type = $paramTypes[$placeholder] ?? PDO::PARAM_STR;
             $stmt->bindValue($placeholder, $value, $type);
         }
+        
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
 
         $stmt->execute();
         $listings = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -188,6 +202,10 @@ try {
             "success" => true,
             "data" => $listings,
             "count" => count($listings),
+            "total" => $totalCount,
+            "page" => $page,
+            "limit" => $limit,
+            "totalPages" => ceil($totalCount / $limit),
             "filters" => [
                 "q" => $search,
                 "campus" => $campus,
@@ -198,10 +216,11 @@ try {
         ], JSON_PRETTY_PRINT);
     }
 } catch (PDOException $e) {
+    error_log('Listings API error: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode([
         "success" => false,
-        "error" => "Query failed: " . $e->getMessage()
+        "error" => "An error occurred while processing your request"
     ]);
 }
 ?>

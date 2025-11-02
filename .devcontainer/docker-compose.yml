@@ -11,6 +11,16 @@ services:
       - "19006:19006"
     depends_on:
       - db
+    env_file:
+      - ../backend/.env
+    environment:
+      # These can also be set via backend/.env file
+      - DB_HOST=db
+      - DB_DATABASE=campusconnect_db
+      - DB_USERNAME=campususer
+      - DB_PASSWORD=default
+      - DB_PORT=3306
+      - ALLOWED_ORIGIN=http://localhost:3000
     
   db:
     image: mysql:8.0

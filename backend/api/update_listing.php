@@ -1,15 +1,10 @@
 <?php
-header("Access-Control-Allow-Origin: http://localhost:3000");
-header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization");
-header("Content-Type: application/json; charset=UTF-8");
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit;
-}
-
+require_once __DIR__ . '/_cors.php';
 require_once __DIR__ . '/_bootstrap.php';
+require_once __DIR__ . '/_validation.php';
+
+handleCorsPreflight();
+setCorsHeaders();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -28,14 +23,21 @@ if (!$conn) {
 
 try {
     $data = json_decode(file_get_contents("php://input"), true);
+    
+    if (!is_array($data)) {
+        http_response_code(400);
+        echo json_encode(["success" => false, "error" => "Invalid request data"]);
+        exit;
+    }
 
-    $listingId = isset($data['id']) ? (int) $data['id'] : 0;
-    $title = isset($data['title']) ? trim($data['title']) : '';
-    $description = isset($data['description']) ? trim($data['description']) : '';
-    $campusLocation = isset($data['campus_location']) ? trim($data['campus_location']) : '';
-    $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : 0;
-    $priceValue = isset($data['price']) && $data['price'] !== '' ? $data['price'] : '0.00';
-    $price = number_format((float) $priceValue, 2, '.', '');
+    $listingId = isset($data['id']) ? validateInteger($data['id'], 'Listing ID', 1) : 0;
+    
+    // Validate and sanitize inputs
+    $title = isset($data['title']) ? validateString($data['title'], 1, 255, 'Title') : '';
+    $description = isset($data['description']) ? validateString($data['description'], 1, 5000, 'Description') : '';
+    $campusLocation = isset($data['campus_location']) ? validateString($data['campus_location'], 1, 100, 'Campus location') : '';
+    $categoryId = isset($data['category_id']) ? validateInteger($data['category_id'], 'Category', 1) : 0;
+    $price = validatePrice($data['price'] ?? '0.00', true);
     $images = null;
 
     if (array_key_exists('images', $data)) {
@@ -44,7 +46,7 @@ try {
             foreach ($data['images'] as $url) {
                 if (is_string($url)) {
                     $cleanUrl = trim($url);
-                    if ($cleanUrl !== '') {
+                    if ($cleanUrl !== '' && filter_var($cleanUrl, FILTER_VALIDATE_URL)) {
                         $images[] = substr($cleanUrl, 0, 2000);
                     }
                 }
@@ -142,10 +144,18 @@ try {
     }
     
 } catch (PDOException $e) {
+    error_log('Update listing API error: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode([
         "success" => false,
-        "error" => "Database error: " . $e->getMessage()
+        "error" => "An error occurred while updating the listing"
+    ]);
+} catch (Exception $e) {
+    error_log('Update listing API error: ' . $e->getMessage());
+    http_response_code(500);
+    echo json_encode([
+        "success" => false,
+        "error" => "An error occurred while updating the listing"
     ]);
 }
 ?>

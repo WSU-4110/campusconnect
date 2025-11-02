@@ -1,16 +1,10 @@
 <?php
-header("Access-Control-Allow-Origin: http://localhost:3000");
-header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization");
-header("Content-Type: application/json; charset=UTF-8");
-
-// Handle preflight
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit;
-}
-
+require_once __DIR__ . '/_cors.php';
 require_once __DIR__ . '/_bootstrap.php';
+require_once __DIR__ . '/_validation.php';
+
+handleCorsPreflight();
+setCorsHeaders();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -32,20 +26,34 @@ try {
 
     // Get POST data
     $data = json_decode(file_get_contents("php://input"), true);
+    
+    if (!is_array($data)) {
+        http_response_code(400);
+        echo json_encode(["success" => false, "error" => "Invalid request data"]);
+        exit;
+    }
 
-    $title = isset($data['title']) ? trim($data['title']) : '';
-    $description = isset($data['description']) ? trim($data['description']) : '';
-    $campusLocation = isset($data['campus_location']) ? trim($data['campus_location']) : '';
-    $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : 0;
-    $priceValue = isset($data['price']) && $data['price'] !== '' ? $data['price'] : '0.00';
-    $price = number_format((float) $priceValue, 2, '.', '');
+    // Validate and sanitize inputs
+    $title = isset($data['title']) && $data['title'] !== '' ? validateString($data['title'], 1, 255, 'Title') : '';
+    $description = isset($data['description']) && $data['description'] !== '' ? validateString($data['description'], 1, 5000, 'Description') : '';
+    $campusLocation = isset($data['campus_location']) && $data['campus_location'] !== '' ? validateString($data['campus_location'], 1, 100, 'Campus location') : '';
+    
+    // Validate category_id - must be provided and be a positive integer
+    if (!isset($data['category_id']) || $data['category_id'] === '' || $data['category_id'] === null) {
+        http_response_code(400);
+        echo json_encode(["success" => false, "error" => "Category is required"]);
+        exit;
+    }
+    $categoryId = validateInteger($data['category_id'], 'Category', 1);
+    $price = validatePrice($data['price'] ?? '0.00', true);
+    
+    // Validate images array
     $images = [];
-
     if (isset($data['images']) && is_array($data['images'])) {
         foreach ($data['images'] as $url) {
             if (is_string($url)) {
                 $cleanUrl = trim($url);
-                if ($cleanUrl !== '') {
+                if ($cleanUrl !== '' && filter_var($cleanUrl, FILTER_VALIDATE_URL)) {
                     $images[] = substr($cleanUrl, 0, 2000);
                 }
             }
@@ -55,13 +63,18 @@ try {
         }
     }
 
-    // Validate required fields
+    // Validate required fields are not empty after validation
     if ($title === '' || $description === '' || $campusLocation === '' || $categoryId <= 0) {
         http_response_code(400);
-        echo json_encode(["success" => false, "error" => "Missing required fields"]);
+        echo json_encode(["success" => false, "error" => "Missing required fields: " . 
+            ($title === '' ? 'Title ' : '') . 
+            ($description === '' ? 'Description ' : '') . 
+            ($campusLocation === '' ? 'Campus Location ' : '') . 
+            ($categoryId <= 0 ? 'Category ' : '')]);
         exit;
     }
 
+    // Verify category exists
     $categoryCheck = $conn->prepare('SELECT id FROM categories WHERE id = :id LIMIT 1');
     $categoryCheck->bindParam(':id', $categoryId, PDO::PARAM_INT);
     $categoryCheck->execute();
@@ -80,7 +93,7 @@ try {
     );
 
     $stmt->bindParam(':user_id', $user['id'], PDO::PARAM_INT);
-    $stmt->bindParam(':category_id', $categoryId, PDO::PARAM_INT);
+    $stmt->bindValue(':category_id', $categoryId, PDO::PARAM_INT);
     $stmt->bindParam(':title', $title, PDO::PARAM_STR);
     $stmt->bindParam(':description', $description, PDO::PARAM_STR);
     $stmt->bindParam(':price', $price, PDO::PARAM_STR);
@@ -116,10 +129,27 @@ try {
     if ($conn->inTransaction()) {
         $conn->rollBack();
     }
+    error_log('Create listing PDO error: ' . $e->getMessage());
+    error_log('Create listing PDO error trace: ' . $e->getTraceAsString());
     http_response_code(500);
+    // Always include detailed error for debugging
+    $errorMessage = "An error occurred while creating the listing: " . $e->getMessage();
     echo json_encode([
         "success" => false,
-        "error" => "Database error: " . $e->getMessage()
+        "error" => $errorMessage
+    ]);
+} catch (Exception $e) {
+    if (isset($conn) && $conn->inTransaction()) {
+        $conn->rollBack();
+    }
+    error_log('Create listing error: ' . $e->getMessage());
+    error_log('Create listing error trace: ' . $e->getTraceAsString());
+    http_response_code(500);
+    // Always include detailed error for debugging
+    $errorMessage = "An error occurred while creating the listing: " . $e->getMessage();
+    echo json_encode([
+        "success" => false,
+        "error" => $errorMessage
     ]);
 }
 ?>
