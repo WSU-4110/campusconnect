@@ -11,6 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
+// ✅ Include database connection first
 require_once __DIR__ . '/../config/database.php';
 
 $dbClass = new Database();
@@ -23,13 +24,14 @@ if (!$conn) {
 }
 
 try {
+    // Determine request type
     if (isset($_GET['id'])) {
         // --- Single listing ---
-        $stmt = $conn->prepare(
-            "SELECT id, user_id, title, description, price, campus_location, created_at, image_url
-             FROM listings
-             WHERE id = :id AND status = 'active'"
-        );
+        $stmt = $conn->prepare("
+            SELECT id, user_id, title, description, price, campus_location, created_at, image_url
+            FROM listings
+            WHERE id = :id AND status = 'active'
+        ");
         $stmt->bindParam(':id', $_GET['id'], PDO::PARAM_INT);
         $stmt->execute();
         $listing = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -43,13 +45,13 @@ try {
 
     } elseif (isset($_GET['user_id'])) {
         // --- User's listings ---
-        $stmt = $conn->prepare(
-            "SELECT id, user_id, title, description, price, campus_location, status, created_at, image_url
+        $stmt = $conn->prepare("
+            SELECT id, user_id, title, description, price, campus_location, status, created_at, image_url
             FROM listings
             WHERE user_id = :user_id
-            ORDER BY created_at DESC"
-        );
-        $stmt->bindParam(':user_id', $_GET['user_id'], PDO::PARAM_INT);
+            ORDER BY created_at DESC
+        ");
+        $stmt->bindParam(':user_id', $_GET['user_id']);
         $stmt->execute();
         $listings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -59,15 +61,14 @@ try {
             "count" => count($listings)
         ], JSON_PRETTY_PRINT);
 
-    }
-    else {
+    } else {
         // --- All listings ---
-        $stmt = $conn->prepare(
-            "SELECT id, user_id, title, description, price, campus_location, created_at, image_url
-             FROM listings
-             WHERE status = 'active'
-             ORDER BY created_at DESC"
-        );
+        $stmt = $conn->prepare("
+            SELECT id, user_id, title, description, price, campus_location, created_at, image_url
+            FROM listings
+            WHERE status = 'active'
+            ORDER BY created_at DESC
+        ");
         $stmt->execute();
         $listings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 

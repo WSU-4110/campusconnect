@@ -29,7 +29,7 @@ export default function Listings() {
       <div style={emptyContainer}>
         <h2>No listings available</h2>
         <p style={{ color: "#6b7280" }}>
-          Add images to your listings to make them visible.
+          Crickets......
         </p>
       </div>
     );

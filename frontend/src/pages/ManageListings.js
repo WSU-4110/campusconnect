@@ -1,21 +1,24 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext"; // ✅ import AuthContext
 
 export default function ManageListings() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth(); // ✅ get current user
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
-  const currentUserId = 1; // Default user for now
 
   useEffect(() => {
-    fetchUserListings();
-  }, []);
+    if (!authLoading && user) {
+      fetchUserListings(user.uid);
+    }
+  }, [authLoading, user]);
 
-  const fetchUserListings = () => {
-    fetch(`http://localhost:8080/api/listings.php?user_id=${currentUserId}`)
+  const fetchUserListings = (uid) => {
+    fetch(`http://localhost:8080/api/listings.php?mine=true&user_id=${uid}`)
       .then((res) => res.json())
       .then((data) => {
-        setListings(data.data || data || []);
+        setListings(data.data || []);
         setLoading(false);
       })
       .catch((err) => {
@@ -25,24 +28,18 @@ export default function ManageListings() {
   };
 
   const handleDelete = async (id, title) => {
-    if (!window.confirm(`Are you sure you want to delete "${title}"?`)) {
-      return;
-    }
+    if (!window.confirm(`Are you sure you want to delete "${title}"?`)) return;
 
     try {
       const response = await fetch(`http://localhost:8080/api/delete_listing.php`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
       });
-
       const data = await response.json();
-
       if (data.success) {
         alert("Listing deleted successfully!");
-        fetchUserListings(); // Refresh the list
+        fetchUserListings(user.uid);
       } else {
         alert("Failed to delete listing: " + (data.error || "Unknown error"));
       }
@@ -51,16 +48,27 @@ export default function ManageListings() {
     }
   };
 
-  if (loading) return <h2>Loading...</h2>;
+  if (authLoading || loading) return <h2>Loading...</h2>;
+
+  if (!user) {
+    return (
+      <div style={{ textAlign: "center", padding: "50px" }}>
+        <h2>Please log in to view your listings.</h2>
+        <Link to="/login" style={{ color: "#007bff", textDecoration: "none" }}>
+          Go to Login
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div style={{ padding: "20px", fontFamily: "Arial" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-        <h1>Manage My Listings</h1>
+        <h1>My Listings</h1>
         <Link
           to="/"
           style={{
-            backgroundColor: "#6c757d",
+            backgroundColor: "#3761E2",
             color: "white",
             padding: "12px 24px",
             borderRadius: "8px",
@@ -68,13 +76,13 @@ export default function ManageListings() {
             fontWeight: "bold",
           }}
         >
-          ← Back to Home
+          + Create New Listing
         </Link>
       </div>
 
       {listings.length === 0 ? (
         <div style={{ textAlign: "center", padding: "40px" }}>
-          <p style={{ fontSize: "18px", color: "#666" }}>You haven't created any listings yet.</p>
+          <p style={{ fontSize: "18px", color: "#666" }}>You haven’t created any listings yet.</p>
           <Link
             to="/create"
             style={{
@@ -106,16 +114,13 @@ export default function ManageListings() {
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start" }}>
                 <div style={{ flex: 1 }}>
-                  <h3 style={{ margin: "0 0 10px 0" }}>{item.title}</h3>
-                  <p style={{ fontWeight: "bold", color: "#2c7", margin: "5px 0" }}>
+                  <h3>{item.title}</h3>
+                  <p style={{ fontWeight: "bold", color: "#2c7" }}>
                     {parseFloat(item.price) === 0 ? "Free" : `$${item.price}`}
                   </p>
-                  <p style={{ color: "#555", margin: "5px 0" }}>{item.description}</p>
-                  <p style={{ color: "#888", fontSize: "14px", margin: "5px 0" }}>
+                  <p>{item.description}</p>
+                  <p style={{ color: "#888" }}>
                     <strong>Location:</strong> {item.campus_location}
-                  </p>
-                  <p style={{ color: "#888", fontSize: "14px", margin: "5px 0" }}>
-                    <strong>Status:</strong> {item.status}
                   </p>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginLeft: "20px" }}>
@@ -129,7 +134,6 @@ export default function ManageListings() {
                       borderRadius: "5px",
                       fontWeight: "bold",
                       cursor: "pointer",
-                      minWidth: "100px",
                     }}
                   >
                     Edit
@@ -144,7 +148,6 @@ export default function ManageListings() {
                       borderRadius: "5px",
                       fontWeight: "bold",
                       cursor: "pointer",
-                      minWidth: "100px",
                     }}
                   >
                     Delete

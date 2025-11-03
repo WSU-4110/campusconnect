@@ -9,23 +9,28 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Navbar from "./components/NavBar";
 import Profile from "./pages/Profile";
+import MyListings from "./pages/MyListings";
+import { AuthProvider } from "./context/AuthContext";
 
 export default function App() {
   return (
     <div style={{ backgroundColor: "#f9fafb", minHeight: "100vh" }}>
-      <Router>
-        <Navbar />
-        <Routes>
-          <Route path="/" element={<Listings />} />
-          <Route path="/create" element={<CreateListing />} />
-          <Route path="/manage" element={<ManageListings />} />
-          <Route path="/edit/:id" element={<EditListing />} />
-          <Route path="/listing/:id" element={<ListingDetail />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/profile" element={<Profile />} />
-        </Routes>
-      </Router>
+      <AuthProvider>
+        <Router>
+          <Navbar />
+          <Routes>
+            <Route path="/" element={<Listings />} />
+            <Route path="/create" element={<CreateListing />} />
+            <Route path="/manage" element={<ManageListings />} />
+            <Route path="/edit/:id" element={<EditListing />} />
+            <Route path="/listing/:id" element={<ListingDetail />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/my-listings" element={<MyListings />} />
+          </Routes>
+        </Router>
+      </AuthProvider>
     </div>
   );
 }
