@@ -9,7 +9,11 @@ export default function Listings() {
     fetch("http://localhost:8080/api/listings.php")
       .then((res) => res.json())
       .then((data) => {
-        setListings(data.data || data || []);
+        // filter out listings without image_url
+        const filtered = (data.data || data || []).filter(
+          (item) => item.image_url && item.image_url.trim() !== ""
+        );
+        setListings(filtered);
         setLoading(false);
       })
       .catch((err) => {
@@ -18,74 +22,103 @@ export default function Listings() {
       });
   }, []);
 
-  if (loading) return <h2>Loading...</h2>;
+  if (loading) return <h2 style={loadingText}>Loading listings...</h2>;
+
+  if (listings.length === 0)
+    return (
+      <div style={emptyContainer}>
+        <h2>No listings available</h2>
+        <p style={{ color: "#6b7280" }}>
+          Add images to your listings to make them visible.
+        </p>
+      </div>
+    );
 
   return (
-    <div style={{ padding: "20px", fontFamily: "Arial" }}>
-
-      {listings.length === 0 ? (
-        <p>No listings found.......</p>
-      ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
-            gap: "20px",
-            marginTop: "20px",
-          }}
+    <div style={gridContainer}>
+      {listings.map((item) => (
+        <Link
+          to={`/listing/${item.id}`}
+          key={item.id}
+          style={card}
         >
-          {listings.map((item) => (
-            <Link
-              to={`/listing/${item.id}`}
-              key={item.id}
-              style={{
-                border: "1px solid #ddd",
-                borderRadius: "10px",
-                padding: "15px",
-                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
-                backgroundColor: "white",
-                textDecoration: "none",
-                color: "inherit",
-              }}
-            >
-              <h3 style={{ margin: "0 0 10px 0" }}>{item.title}</h3>
-              <p style={{ fontWeight: "bold", color: "#2c7" }}>
-                {parseFloat(item.price) === 0 ? "Free" : `$${item.price}`}
-              </p>
-              <p style={{ color: "#555", fontSize: "14px" }}>
-                {item.description}
-              </p>
-            </Link>
-          ))}
-        </div>
-      )}
+          <img
+            src={item.image_url}
+            alt={item.title}
+            style={image}
+            onError={(e) => (e.target.style.display = "none")}
+          />
+          <div style={cardContent}>
+            <h3 style={title}>{item.title}</h3>
+            <p style={price}>
+              {parseFloat(item.price) === 0 ? "Free" : `$${item.price}`}
+            </p>
+            <p style={desc}>{item.description}</p>
+          </div>
+        </Link>
+      ))}
     </div>
   );
 }
 
-const buttonStyle = (bg) => ({
-  backgroundColor: bg,
-  color: "white",
-  padding: "12px 24px",
-  borderRadius: "8px",
-  textDecoration: "none",
-  fontWeight: "bold",
-  fontSize: "16px"
-});
-
-const gridStyle = {
+const gridContainer = {
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
-  gap: "20px",
-  marginTop: "20px"
+  gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
+  gap: "24px",
+  padding: "40px",
 };
 
-const cardStyle = {
-  border: "1px solid #ddd",
-  borderRadius: "10px",
-  padding: "15px",
-  boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
+const card = {
+  display: "flex",
+  flexDirection: "column",
+  borderRadius: "12px",
   backgroundColor: "white",
+  boxShadow: "0 4px 10px rgba(0,0,0,0.08)",
   textDecoration: "none",
-  color: "inherit"
+  color: "inherit",
+  overflow: "hidden",
+  transition: "transform 0.2s ease, box-shadow 0.2s ease",
+};
+
+card[":hover"] = {
+  transform: "translateY(-4px)",
+  boxShadow: "0 6px 16px rgba(0,0,0,0.15)",
+};
+
+const image = {
+  width: "100%",
+  height: "200px",
+  objectFit: "cover",
+};
+
+const cardContent = {
+  padding: "16px",
+};
+
+const title = {
+  fontSize: "18px",
+  fontWeight: "600",
+  marginBottom: "6px",
+};
+
+const price = {
+  color: "#16a34a",
+  fontWeight: "700",
+  marginBottom: "6px",
+};
+
+const desc = {
+  fontSize: "14px",
+  color: "#4b5563",
+};
+
+const loadingText = {
+  textAlign: "center",
+  padding: "40px",
+  fontSize: "18px",
+};
+
+const emptyContainer = {
+  textAlign: "center",
+  padding: "60px",
 };

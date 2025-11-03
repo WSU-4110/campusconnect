@@ -26,7 +26,7 @@ try {
     if (isset($_GET['id'])) {
         // --- Single listing ---
         $stmt = $conn->prepare(
-            "SELECT id, user_id, title, description, price, campus_location, created_at
+            "SELECT id, user_id, title, description, price, campus_location, created_at, image_url
              FROM listings
              WHERE id = :id AND status = 'active'"
         );
@@ -44,7 +44,7 @@ try {
     } elseif (isset($_GET['user_id'])) {
         // --- User's listings ---
         $stmt = $conn->prepare(
-            "SELECT id, user_id, title, description, price, campus_location, status, created_at
+            "SELECT id, user_id, title, description, price, campus_location, status, created_at, image_url
             FROM listings
             WHERE user_id = :user_id
             ORDER BY created_at DESC"
@@ -63,7 +63,7 @@ try {
     else {
         // --- All listings ---
         $stmt = $conn->prepare(
-            "SELECT id, user_id, title, description, price, campus_location, created_at
+            "SELECT id, user_id, title, description, price, campus_location, created_at, image_url
              FROM listings
              WHERE status = 'active'
              ORDER BY created_at DESC"

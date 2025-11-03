@@ -1,154 +1,145 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { auth } from "../firebase";
+import { uploadListingImage } from "../utils/uploadImage";
+import "./CreateListing.css";
 
-export default function CreateListing() {  // Function Handles Listing Creation
+export default function CreateListing() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
-    user_id: 1, // Default to user 1 for now
     title: "",
     description: "",
     price: "",
     campus_location: "",
   });
+  const [imageFiles, setImageFiles] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
+  const handleImageSelect = (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
+
+    const validImages = files.filter((file) => file.type.startsWith("image/"));
+    if (validImages.length !== files.length) {
+      setError("Only image files are allowed.");
+      return;
+    }
+
+    setImageFiles(validImages);
+    setError("");
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setError("");
 
-    const submitData = {
-      ...formData,
-      price: formData.price === "" ? "0.00" : formData.price
-    };
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      setError("You must be logged in to create a listing.");
+      return;
+    }
+
+    if (imageFiles.length === 0) {
+      setError("You must upload at least one image before posting a listing.");
+      return;
+    }
+
+    setSubmitting(true);
+    let imageUrls = [];
 
     try {
-      const response = await fetch("http://localhost:8080/api/create_listing.php", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(submitData),
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        alert("Listing created successfully!");
-        navigate("/");
-      } else {
-        setError(data.error || "Failed to create listing");
-      }
-    } catch (err) {
-      setError("Error connecting to server: " + err.message);
-    } finally {
+      imageUrls = await Promise.all(
+        imageFiles.map((file) => uploadListingImage(file, currentUser.uid))
+      );
+    } catch (uploadError) {
+      console.error("Image upload failed:", uploadError);
+      setError("Failed to upload one or more images.");
       setSubmitting(false);
+      return;
+    }
+
+    const response = await fetch("http://localhost:8080/api/create_listing.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...formData,
+        user_id: currentUser.uid,
+        images: imageUrls,
+      }),
+    });
+
+    const data = await response.json();
+    setSubmitting(false);
+
+    if (data.success) {
+      alert("Listing created successfully!");
+      navigate("/");
+    } else {
+      setError(data.error || "Failed to create listing.");
     }
   };
 
   return (
-    <div style={{ padding: "20px", fontFamily: "Arial", maxWidth: "600px", margin: "0 auto" }}>
-      <h1>Create a New Listing</h1>
-      
+    <div className="create-listing-container">
+      <h1 className="create-listing-title">Create a New Listing</h1>
+
       {error && (
-        <div style={{
-          backgroundColor: "#f8d7da",
-          color: "#721c24",
-          padding: "12px",
-          borderRadius: "8px",
-          marginBottom: "20px",
-        }}>
+        <div className="create-listing-error">
           {error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
-        <div>
-          <label style={{ display: "block", marginBottom: "5px", fontWeight: "bold" }}>
-            Title *
-          </label>
+      <form onSubmit={handleSubmit} className="create-listing-form">
+        <div className="form-group">
+          <label className="form-label">Title *</label>
           <input
+            className="form-input"
             type="text"
             name="title"
             value={formData.title}
             onChange={handleChange}
             required
-            style={{
-              width: "100%",
-              padding: "10px",
-              fontSize: "16px",
-              border: "1px solid #ddd",
-              borderRadius: "5px",
-            }}
           />
         </div>
 
-        <div>
-          <label style={{ display: "block", marginBottom: "5px", fontWeight: "bold" }}>
-            Description *
-          </label>
+        <div className="form-group">
+          <label className="form-label">Description *</label>
           <textarea
+            className="form-textarea"
             name="description"
             value={formData.description}
             onChange={handleChange}
             required
             rows="4"
-            style={{
-              width: "100%",
-              padding: "10px",
-              fontSize: "16px",
-              border: "1px solid #ddd",
-              borderRadius: "5px",
-              resize: "vertical",
-            }}
           />
         </div>
 
-        <div>
-          <label style={{ display: "block", marginBottom: "5px", fontWeight: "bold" }}>
-            Price ($)
-          </label>
+        <div className="form-group">
+          <label className="form-label">Price ($)</label>
           <input
+            className="form-input"
             type="number"
             name="price"
             value={formData.price}
             onChange={handleChange}
             min="0"
             step="1"
-            style={{
-              width: "100%",
-              padding: "10px",
-              fontSize: "16px",
-              border: "1px solid #ddd",
-              borderRadius: "5px",
-            }}
           />
         </div>
 
-        <div>
-          <label style={{ display: "block", marginBottom: "5px", fontWeight: "bold" }}>
-            Campus Location *
-          </label>
+        <div className="form-group">
+          <label className="form-label">Campus Location *</label>
           <select
+            className="form-select"
             name="campus_location"
             value={formData.campus_location}
             onChange={handleChange}
             required
-            style={{
-              width: "100%",
-              padding: "10px",
-              fontSize: "16px",
-              border: "1px solid #ddd",
-              borderRadius: "5px",
-            }}
           >
             <option value="">Select a location...</option>
             <option value="Main Campus">Main Campus</option>
@@ -159,42 +150,38 @@ export default function CreateListing() {  // Function Handles Listing Creation
           </select>
         </div>
 
-        <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
+        <div className="form-group">
+          <label className="form-label">Upload Images *</label>
+          <input
+            className="form-input"
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleImageSelect}
+          />
+          {imageFiles.length > 0 && (
+            <div className="image-preview-list">
+              {imageFiles.map((file, idx) => (
+                <img
+                  key={idx}
+                  src={URL.createObjectURL(file)}
+                  alt="preview"
+                  className="image-preview"
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="form-actions">
           <button
             type="submit"
             disabled={submitting}
-            style={{
-              flex: 1,
-              backgroundColor: submitting ? "#ccc" : "#28a745",
-              color: "white",
-              padding: "12px",
-              fontSize: "16px",
-              fontWeight: "bold",
-              border: "none",
-              borderRadius: "8px",
-              cursor: submitting ? "not-allowed" : "pointer",
-            }}
+            className={`form-submit-btn${submitting ? " disabled" : ""}`}
           >
             {submitting ? "Creating..." : "Create Listing"}
           </button>
-          
-          <Link
-            to="/"
-            style={{
-              flex: 1,
-              backgroundColor: "#6c757d",
-              color: "white",
-              padding: "12px",
-              fontSize: "16px",
-              fontWeight: "bold",
-              textAlign: "center",
-              textDecoration: "none",
-              borderRadius: "8px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
+          <Link to="/" className="form-cancel-btn">
             Cancel
           </Link>
         </div>

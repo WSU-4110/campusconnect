@@ -11,16 +11,145 @@ export default function ListingDetail() {
       .then((data) => setListing(data));
   }, [id]);
 
-  if (!listing) return <p>Loading...</p>;
-  if (listing.error) return <p>{listing.error}</p>;
+  if (!listing)
+    return (
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "80vh", fontSize: "1.2rem", color: "#555" }}>
+        <div style={{ textAlign: "center" }}>
+          <div className="spinner" style={{ margin: "0 auto 10px", width: 40, height: 40, border: "4px solid #ccc", borderTop: "4px solid #3498db", borderRadius: "50%", animation: "spin 1s linear infinite" }}></div>
+          Loading...
+        </div>
+        <style>{`
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+        `}</style>
+      </div>
+    );
+
+  if (listing.error)
+    return (
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "80vh", color: "#c0392b", fontSize: "1.3rem", fontWeight: "600" }}>
+        {listing.error}
+      </div>
+    );
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h2>{listing.title}</h2>
-      <p><strong>Price:</strong> {parseFloat(listing.price) === 0 ? "Free" : `$${listing.price}`}</p>
-      <p>{listing.description}</p>
-      <p><strong>Location:</strong> {listing.campus_location}</p>
-      <Link to="/">⬅ Back to Listings</Link>
+    <div style={{ maxWidth: 1100, margin: "40px auto", padding: "0 20px" }}>
+      <div style={{ boxShadow: "0 4px 20px rgba(0,0,0,0.08)", borderRadius: 16, overflow: "hidden", backgroundColor: "#fff" }}>
+        <div style={{ display: "flex", flexDirection: "row", minHeight: 500 }}>
+          {/* Left side - Content */}
+          <div style={{ flex: 1, padding: "40px 36px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+            <div>
+              <h2 style={{ marginBottom: 16, fontSize: "2.25rem", fontWeight: "700", color: "#1a202c", lineHeight: 1.2 }}>
+                {listing.title}
+              </h2>
+              
+              <div style={{ 
+                display: "inline-block",
+                padding: "8px 16px",
+                backgroundColor: parseFloat(listing.price) === 0 ? "#d1fae5" : "#fff7ed",
+                borderRadius: 8,
+                marginBottom: 24
+              }}>
+                <p style={{ 
+                  fontSize: "1.5rem", 
+                  fontWeight: "700", 
+                  margin: 0,
+                  color: parseFloat(listing.price) === 0 ? "#059669" : "#ea580c"
+                }}>
+                  {parseFloat(listing.price) === 0 ? "Free" : `$${listing.price}`}
+                </p>
+              </div>
+
+              <section style={{ 
+                marginBottom: 28, 
+                lineHeight: 1.7, 
+                color: "#4a5568", 
+                fontSize: "1.05rem",
+                borderLeft: "3px solid #e2e8f0",
+                paddingLeft: 16
+              }}>
+                {listing.description}
+              </section>
+
+              <div style={{ 
+                display: "flex", 
+                alignItems: "center", 
+                gap: 8,
+                padding: "12px 16px",
+                backgroundColor: "#f7fafc",
+                borderRadius: 8,
+                marginBottom: 20
+              }}>
+                <span style={{ fontSize: "1.2rem" }}>📍</span>
+                <div>
+                  <p style={{ margin: 0, fontSize: "0.85rem", color: "#718096", fontWeight: "500" }}>Location</p>
+                  <p style={{ margin: 0, fontWeight: "600", color: "#2d3748", fontSize: "1rem" }}>
+                    {listing.campus_location}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <Link
+              to="/"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "12px 28px",
+                backgroundColor: "#3b82f6",
+                color: "#fff",
+                borderRadius: 10,
+                textDecoration: "none",
+                fontWeight: "600",
+                fontSize: "1rem",
+                boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)",
+                transition: "all 0.3s ease",
+                width: "fit-content"
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.backgroundColor = "#2563eb";
+                e.currentTarget.style.transform = "translateY(-2px)";
+                e.currentTarget.style.boxShadow = "0 6px 16px rgba(59, 130, 246, 0.4)";
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.backgroundColor = "#3b82f6";
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.boxShadow = "0 4px 12px rgba(59, 130, 246, 0.3)";
+              }}
+            >
+              <span>←</span> Back to Listings
+            </Link>
+          </div>
+
+          {/* Right side - Image */}
+          {listing.image_url && (
+            <div style={{ 
+              flex: 1, 
+              minHeight: 500,
+              backgroundColor: "#f8fafc",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 20
+            }}>
+              <img
+                src={listing.image_url}
+                alt={listing.title}
+                style={{ 
+                  width: "100%", 
+                  height: "100%", 
+                  objectFit: "cover", 
+                  borderRadius: 12,
+                  boxShadow: "0 8px 24px rgba(0,0,0,0.12)"
+                }}
+              />
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
