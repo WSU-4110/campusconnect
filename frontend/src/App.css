@@ -36,3 +36,15 @@
     transform: rotate(360deg);
   }
 }
+.profile-dropdown {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-5px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+div:hover > .profile-dropdown {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateY(0);
+}

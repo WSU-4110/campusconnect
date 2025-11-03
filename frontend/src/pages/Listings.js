@@ -22,39 +22,6 @@ export default function Listings() {
 
   return (
     <div style={{ padding: "20px", fontFamily: "Arial" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-        <h1>CampusConnect Marketplace!</h1>
-        <div style={{ display: "flex", gap: "8px" }}>
-          <Link
-            to="/create"
-            style={{
-              backgroundColor: "#28a745",
-              color: "white",
-              padding: "12px 24px",
-              borderRadius: "8px",
-              textDecoration: "none",
-              fontWeight: "bold",
-              fontSize: "16px",
-            }}
-          >
-            + Create Listing
-          </Link>
-          <Link
-            to="/manage"
-            style={{
-              backgroundColor: "#007bff",
-              color: "white",
-              padding: "12px 24px",
-              borderRadius: "8px",
-              textDecoration: "none",
-              fontWeight: "bold",
-              fontSize: "16px",
-            }}
-          >
-            Manage Listings
-          </Link>
-        </div>
-      </div>
 
       {listings.length === 0 ? (
         <p>No listings found.......</p>

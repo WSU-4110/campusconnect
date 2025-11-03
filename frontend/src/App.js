@@ -7,13 +7,14 @@ import EditListing from "./pages/EditListing";
 import ListingDetail from "./pages/ListingDetail";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
-import LogoutButton from "./components/LogoutButton";
+import Navbar from "./components/NavBar";
+import Profile from "./pages/Profile";
 
 export default function App() {
   return (
-    <div style={{ backgroundColor: "#f5f5f5", padding: "20px" }}>
+    <div style={{ backgroundColor: "#f9fafb", minHeight: "100vh" }}>
       <Router>
-        <LogoutButton />
+        <Navbar />
         <Routes>
           <Route path="/" element={<Listings />} />
           <Route path="/create" element={<CreateListing />} />
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="/listing/:id" element={<ListingDetail />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route path="/profile" element={<Profile />} />
         </Routes>
       </Router>
     </div>
