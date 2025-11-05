@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export default function ListingDetail() {
   const { id } = useParams();
+  const { user } = useAuth();
   const [listing, setListing] = useState(null);
 
   useEffect(() => {
@@ -33,6 +35,8 @@ export default function ListingDetail() {
         {listing.error}
       </div>
     );
+
+  const isOwner = user && listing.user_id && user.uid === listing.user_id;
 
   return (
     <div style={{ maxWidth: 1100, margin: "40px auto", padding: "0 20px" }}>
@@ -92,36 +96,71 @@ export default function ListingDetail() {
               </div>
             </div>
 
-            <Link
-              to="/"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "12px 28px",
-                backgroundColor: "#3b82f6",
-                color: "#fff",
-                borderRadius: 10,
-                textDecoration: "none",
-                fontWeight: "600",
-                fontSize: "1rem",
-                boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)",
-                transition: "all 0.3s ease",
-                width: "fit-content"
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.backgroundColor = "#2563eb";
-                e.currentTarget.style.transform = "translateY(-2px)";
-                e.currentTarget.style.boxShadow = "0 6px 16px rgba(59, 130, 246, 0.4)";
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.backgroundColor = "#3b82f6";
-                e.currentTarget.style.transform = "translateY(0)";
-                e.currentTarget.style.boxShadow = "0 4px 12px rgba(59, 130, 246, 0.3)";
-              }}
-            >
-              <span>←</span> Back to Listings
-            </Link>
+            <div style={{ display: "flex", gap: 12 }}>
+              <Link
+                to={isOwner ? "/my-listings" : "/"}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "12px 28px",
+                  backgroundColor: "#3b82f6",
+                  color: "#fff",
+                  borderRadius: 10,
+                  textDecoration: "none",
+                  fontWeight: "600",
+                  fontSize: "1rem",
+                  boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)",
+                  transition: "all 0.3s ease",
+                  width: "fit-content"
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.backgroundColor = "#2563eb";
+                  e.currentTarget.style.transform = "translateY(-2px)";
+                  e.currentTarget.style.boxShadow = "0 6px 16px rgba(59, 130, 246, 0.4)";
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.backgroundColor = "#3b82f6";
+                  e.currentTarget.style.transform = "translateY(0)";
+                  e.currentTarget.style.boxShadow = "0 4px 12px rgba(59, 130, 246, 0.3)";
+                }}
+              >
+                <span>←</span> {isOwner ? "Back to My Listings" : "Back to Listings"}
+              </Link>
+
+              {isOwner && (
+                <Link
+                  to={`/edit/${id}`}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "12px 28px",
+                    backgroundColor: "#f59e0b",
+                    color: "#fff",
+                    borderRadius: 10,
+                    textDecoration: "none",
+                    fontWeight: "600",
+                    fontSize: "1rem",
+                    boxShadow: "0 4px 12px rgba(245, 158, 11, 0.3)",
+                    transition: "all 0.3s ease",
+                    width: "fit-content"
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.backgroundColor = "#d97706";
+                    e.currentTarget.style.transform = "translateY(-2px)";
+                    e.currentTarget.style.boxShadow = "0 6px 16px rgba(245, 158, 11, 0.4)";
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.backgroundColor = "#f59e0b";
+                    e.currentTarget.style.transform = "translateY(0)";
+                    e.currentTarget.style.boxShadow = "0 4px 12px rgba(245, 158, 11, 0.3)";
+                  }}
+                >
+                  Edit Listing
+                </Link>
+              )}
+            </div>
           </div>
 
           {/* Right side - Image */}

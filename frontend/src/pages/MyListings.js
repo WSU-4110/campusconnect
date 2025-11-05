@@ -40,21 +40,23 @@ export default function MyListings() {
   return (
     <div style={gridContainer}>
       {listings.map((item) => (
-        <Link to={`/listing/${item.id}`} key={item.id} style={card}>
-          <img
-            src={item.image_url}
-            alt={item.title}
-            style={image}
-            onError={(e) => (e.target.style.display = "none")}
-          />
-          <div style={cardContent}>
-            <h3 style={title}>{item.title}</h3>
-            <p style={price}>
-              {parseFloat(item.price) === 0 ? "Free" : `$${item.price}`}
-            </p>
-            <p style={desc}>{item.description}</p>
-          </div>
-        </Link>
+        <div key={item.id} style={cardWrapper}>
+          <Link to={`/listing/${item.id}`} style={card}>
+            <img
+              src={item.image_url}
+              alt={item.title}
+              style={image}
+              onError={(e) => (e.target.style.display = "none")}
+            />
+            <div style={cardContent}>
+              <h3 style={title}>{item.title}</h3>
+              <p style={price}>
+                {parseFloat(item.price) === 0 ? "Free" : `$${item.price}`}
+              </p>
+              <p style={desc}>{item.description}</p>
+            </div>
+          </Link>
+        </div>
       ))}
     </div>
   );
@@ -67,6 +69,11 @@ const gridContainer = {
   padding: "40px",
 };
 
+const cardWrapper = {
+  display: "flex",
+  flexDirection: "column",
+};
+
 const card = {
   display: "flex",
   flexDirection: "column",
@@ -77,6 +84,7 @@ const card = {
   color: "inherit",
   overflow: "hidden",
   transition: "transform 0.2s ease, box-shadow 0.2s ease",
+  flex: 1,
 };
 
 const image = {
@@ -104,6 +112,24 @@ const price = {
 const desc = {
   fontSize: "14px",
   color: "#4b5563",
+};
+
+const buttonContainer = {
+  padding: "12px",
+  paddingTop: "0",
+};
+
+const editBtn = {
+  display: "block",
+  width: "100%",
+  textAlign: "center",
+  backgroundColor: "#f59e0b",
+  color: "white",
+  padding: "10px",
+  borderRadius: "8px",
+  fontWeight: "600",
+  textDecoration: "none",
+  transition: "background-color 0.2s ease",
 };
 
 const loadingText = {
