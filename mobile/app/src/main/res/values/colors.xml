@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NOTE Every use of grey is spelled with an 'e' cause that's how I spell it :P -->
+<resources>
+    <!--#5D00E8 Fuck this color-->
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>    <!--#5D00E8 Fuck this color-->
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!--Custom Colors-->
+    <color name="bg_white">#fafafa</color> <!-- Main background -->
+    <color name="light_grey">#d0d0d6</color> <!-- Simple details -->
+    <color name="light_blue">#5A8EED</color> <!-- Secondary accent -->
+    <color name="main_blue">#5a8eed</color> <!-- Main filler -->
+    <color name="second_blue">#3052BA</color> <!-- Secondary filler, change later? -->
+    <color name="dark_grey_text">#545454</color> <!-- Secondary text -->
+    <color name="dark_text">#040303</color> <!-- Main text -->
+    <color name="main_yellow">#ffd058</color> <!-- Star image -->
+</resources>

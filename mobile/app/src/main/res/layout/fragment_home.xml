@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerViewHome"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!--
+    <LinearLayout
+        android:id="@+id/fragment_home_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="30dp"
+        android:layout_gravity="bottom"
+        android:orientation="horizontal"
+        android:foreground="@drawable/gradient_foreground">
+    </LinearLayout>
+    -->
+
+    <!-- Pagination bar -->
+    <LinearLayout
+        android:id="@+id/paginationLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:layout_marginTop="8dp">
+
+        <!-- Prev Button -->
+        <TextView
+            android:id="@+id/buttonPrev"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:text="‹"
+            android:textSize="18sp"
+            android:gravity="center"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/page_button_background"
+            android:textColor="@color/page_button_text"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <!-- Page number buttons -->
+        <TextView
+            android:id="@+id/buttonPage1"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:text="1"
+            android:textSize="14sp"
+            android:gravity="center"
+            android:layout_marginHorizontal="4dp"
+            android:background="@drawable/page_button_background"
+            android:textColor="@color/page_button_text"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/buttonPage2"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:text="2"
+            android:textSize="14sp"
+            android:gravity="center"
+            android:layout_marginHorizontal="4dp"
+            android:background="@drawable/page_button_background"
+            android:textColor="@color/page_button_text"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/buttonPage3"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:text="3"
+            android:textSize="14sp"
+            android:gravity="center"
+            android:layout_marginHorizontal="4dp"
+            android:background="@drawable/page_button_background"
+            android:textColor="@color/page_button_text"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone" />
+
+        <!-- Next Button -->
+        <TextView
+            android:id="@+id/buttonNext"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:text="›"
+            android:textSize="18sp"
+            android:gravity="center"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/page_button_background"
+            android:textColor="@color/page_button_text"
+            android:clickable="true"
+            android:focusable="true" />
+    </LinearLayout>
+</LinearLayout>

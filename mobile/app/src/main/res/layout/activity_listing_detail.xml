@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_white">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:clipToPadding="false"
+        android:clipChildren="false">
+
+        <!-- [WIP] Tweak image height -->
+        <!-- Listing Image -->
+        <androidx.cardview.widget.CardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardCornerRadius="5dp"
+            app:cardElevation="12dp"
+            app:cardUseCompatPadding="false">
+            <ImageView
+                android:id="@+id/detail_image"
+                android:layout_width="match_parent"
+                android:layout_height="350dp"
+                android:scaleType="centerCrop"
+                android:background="@color/light_grey"
+                android:contentDescription="Listing image" />
+        </androidx.cardview.widget.CardView>
+
+        <!-- Title and Price Container -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="16dp">
+
+            <!-- Title -->
+            <TextView
+                android:id="@+id/detail_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Listing Title"
+                android:textSize="24dp"
+                android:textStyle="bold"
+                android:textColor="@color/black" />
+
+            <!-- Price -->
+            <TextView
+                android:id="@+id/detail_price"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="$000"
+                android:textSize="24dp"
+                android:textStyle="bold"
+                android:textColor="@color/dark_grey_text" />
+        </LinearLayout>
+
+        <!-- [WIP] Location Info -->
+        <TextView
+            android:id="@+id/detail_seller"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="100 Street, Detroit MI\n\t⤷ 349 8 Mile, Detroit MI"
+            android:textSize="14dp"
+            android:textColor="@color/dark_text" />
+
+        <!-- Description -->
+        <TextView
+            android:id="@+id/detail_description"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Description goes here"
+            android:textSize="16dp"
+            android:textColor="@color/black"
+            android:lineSpacingMultiplier="1.2" />
+
+        <!-- Action Buttons -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="24dp"
+            android:gravity="center">
+
+            <!-- Message -->
+            <Button
+                android:id="@+id/button_contact"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginRight="15dp"
+                android:backgroundTint="@color/light_blue"
+
+                android:text="Message Seller"
+                android:textSize="18dp"
+                android:textStyle="bold"
+                android:textAllCaps="false"
+                android:letterSpacing="0.03"
+                android:textColor="@color/white" />
+
+            <!-- Star Button -->
+            <ImageButton
+                android:id="@+id/buttonFavorite"
+                android:layout_width="30dp"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:src="@drawable/star_selector"
+                android:contentDescription="Favorite button" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>
