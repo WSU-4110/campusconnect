@@ -26,7 +26,7 @@
         <LinearLayout
             android:id="@+id/user_text"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:orientation="vertical"
             android:gravity="center_vertical">
@@ -51,6 +51,7 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- WIP icon buttons are temp swap with better icons later -->
     <!-- Page Buttons section -->
     <LinearLayout
         android:id="@+id/profile_nav_buttons"
@@ -58,7 +59,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Page Button Container (repeat this block for each button) -->
+        <!-- My Listings -->
         <LinearLayout
             android:id="@+id/listings_button_container"
             android:layout_width="match_parent"
@@ -105,7 +106,7 @@
                 android:id="@+id/profile_fav_icon"
                 android:layout_width="@dimen/profile_icon_width"
                 android:layout_height="@dimen/profile_icon_height"
-                android:src="@drawable/ic_star_outline"
+                android:src="@drawable/ic_star_outline_black"
                 android:layout_marginEnd="16dp" />
 
             <!-- Fav Text -->
@@ -119,9 +120,9 @@
                 android:gravity="center_vertical" />
         </LinearLayout>
 
-        <!-- Page Button Container (repeat this block for each button) -->
+        <!-- Messages -->
         <LinearLayout
-            android:id="@+id/listings_button_container"
+            android:id="@+id/messages_button_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
@@ -130,28 +131,29 @@
             android:clickable="true"
             android:focusable="true">
 
-            <!-- listings_icon -->
+            <!-- Messages Icon -->
             <ImageView
-                android:id="@+id/profile_listings_icon"
+                android:id="@+id/profile_messages_icon"
                 android:layout_width="@dimen/profile_icon_width"
                 android:layout_height="@dimen/profile_icon_height"
-                android:src="@drawable/ic_profile_listings"
+                android:src="@drawable/ic_profile_messages"
                 android:layout_marginEnd="16dp" />
 
-            <!-- listings_text -->
+            <!-- Messages Text -->
             <TextView
-                android:id="@+id/listings_text"
+                android:id="@+id/settings_text"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="My Listings"
+                android:text="Messages"
                 android:textSize="18sp"
                 android:gravity="center_vertical" />
         </LinearLayout>
 
-        <!-- Favorites -->
+        <!-- Manage Profile -->
+        <!-- NOTE (Change pfp, username, display name, sign out, delete account) -->
         <LinearLayout
-            android:id="@+id/fav_button_container"
+            android:id="@+id/manage_profile_button_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
@@ -160,31 +162,61 @@
             android:clickable="true"
             android:focusable="true">
 
-            <!-- NOTE it uses an existing icon-->
-            <!-- Fav Icon -->
+            <!-- Manage Profile Icon -->
             <ImageView
-                android:id="@+id/profile_fav_icon"
+                android:id="@+id/profile_manage_profile_icon"
                 android:layout_width="@dimen/profile_icon_width"
                 android:layout_height="@dimen/profile_icon_height"
-                android:src="@drawable/ic_star_outline"
+                android:src="@drawable/ic_profile_manage_profile"
                 android:layout_marginEnd="16dp" />
 
-            <!-- Fav Text -->
+            <!-- Manage Profile Text -->
             <TextView
-                android:id="@+id/fav_text"
+                android:id="@+id/manage_profile_text"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Favorites"
+                android:text="Manage Profile"
                 android:textSize="18sp"
                 android:gravity="center_vertical" />
         </LinearLayout>
 
-        <!-- Copy and modify the above profile_button_container for:
-             - Favorites
-             - Manage Profile
-             - Settings
-             - Logout
+        <!-- Notifications -->
+        <LinearLayout
+            android:id="@+id/notifications_button_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
+
+            <!-- Notifications Icon -->
+            <ImageView
+                android:id="@+id/profile_notifications_icon"
+                android:layout_width="@dimen/profile_icon_width"
+                android:layout_height="@dimen/profile_icon_height"
+                android:src="@drawable/ic_profile_notifications"
+                android:layout_marginEnd="16dp" />
+
+            <!-- Notifications Text -->
+            <TextView
+                android:id="@+id/notifications_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Notifications"
+                android:textSize="18sp"
+                android:gravity="center_vertical" />
+        </LinearLayout>
+
+        <!-- "Subtitles" to bulk out page, change button order
+             - My Listings (view, edit, and create listings)
+             - Favorites (view liked posted)
+             - Messages (messages with other users)
+             - Manage Profile (edit, sign out, delete profile)
+             - Notifications (view profile notifications)
         -->
 
     </LinearLayout>
