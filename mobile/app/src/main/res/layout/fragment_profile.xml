@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/fullpage"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <!-- User Info section -->
+    <LinearLayout
+        android:id="@+id/profile_user_info_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="32dp">
+
+        <!-- Profile Pic -->
+        <ImageView
+            android:id="@+id/profile_user_profile_picture"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:src="@drawable/ic_profile_placeholder_pfp"
+            android:layout_marginEnd="16dp" />
+
+        <!-- User Text section -->
+        <LinearLayout
+            android:id="@+id/user_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center_vertical">
+
+            <!-- Display Name -->
+            <TextView
+                android:id="@+id/user_display_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="John Doe"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <!-- Username -->
+            <TextView
+                android:id="@+id/username"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="funnyUserName"
+                android:textSize="16sp"
+                android:textColor="#666" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Page Buttons section -->
+    <LinearLayout
+        android:id="@+id/profile_nav_buttons"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Page Button Container (repeat this block for each button) -->
+        <LinearLayout
+            android:id="@+id/listings_button_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
+
+            <!-- listings_icon -->
+            <ImageView
+                android:id="@+id/profile_listings_icon"
+                android:layout_width="@dimen/profile_icon_width"
+                android:layout_height="@dimen/profile_icon_height"
+                android:src="@drawable/ic_profile_listings"
+                android:layout_marginEnd="16dp" />
+
+            <!-- listings_text -->
+            <TextView
+                android:id="@+id/listings_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="My Listings"
+                android:textSize="18sp"
+                android:gravity="center_vertical" />
+        </LinearLayout>
+
+        <!-- Favorites -->
+        <LinearLayout
+            android:id="@+id/fav_button_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
+
+            <!-- NOTE it uses an existing icon-->
+            <!-- Fav Icon -->
+            <ImageView
+                android:id="@+id/profile_fav_icon"
+                android:layout_width="@dimen/profile_icon_width"
+                android:layout_height="@dimen/profile_icon_height"
+                android:src="@drawable/ic_star_outline"
+                android:layout_marginEnd="16dp" />
+
+            <!-- Fav Text -->
+            <TextView
+                android:id="@+id/fav_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Favorites"
+                android:textSize="18sp"
+                android:gravity="center_vertical" />
+        </LinearLayout>
+
+        <!-- Page Button Container (repeat this block for each button) -->
+        <LinearLayout
+            android:id="@+id/listings_button_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
+
+            <!-- listings_icon -->
+            <ImageView
+                android:id="@+id/profile_listings_icon"
+                android:layout_width="@dimen/profile_icon_width"
+                android:layout_height="@dimen/profile_icon_height"
+                android:src="@drawable/ic_profile_listings"
+                android:layout_marginEnd="16dp" />
+
+            <!-- listings_text -->
+            <TextView
+                android:id="@+id/listings_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="My Listings"
+                android:textSize="18sp"
+                android:gravity="center_vertical" />
+        </LinearLayout>
+
+        <!-- Favorites -->
+        <LinearLayout
+            android:id="@+id/fav_button_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
+
+            <!-- NOTE it uses an existing icon-->
+            <!-- Fav Icon -->
+            <ImageView
+                android:id="@+id/profile_fav_icon"
+                android:layout_width="@dimen/profile_icon_width"
+                android:layout_height="@dimen/profile_icon_height"
+                android:src="@drawable/ic_star_outline"
+                android:layout_marginEnd="16dp" />
+
+            <!-- Fav Text -->
+            <TextView
+                android:id="@+id/fav_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Favorites"
+                android:textSize="18sp"
+                android:gravity="center_vertical" />
+        </LinearLayout>
+
+        <!-- Copy and modify the above profile_button_container for:
+             - Favorites
+             - Manage Profile
+             - Settings
+             - Logout
+        -->
+
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,3 +1,4 @@
+//MAIN LISTING PAGE
 package com.example.campusconnect12.ui.home;
 import com.example.campusconnect12.RecyclerViewItemDecoration;
 
@@ -28,6 +29,8 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
+
+//NOTE delete network calls, database calls, and images when back end is added
 
 public class HomeFragment extends Fragment {
     //Listing Section
@@ -293,7 +296,7 @@ public class HomeFragment extends Fragment {
         getActivity().overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
     }
 
-    //[WIP] Detailed Listing on click
+    //[WIP] Create detailed Listing on click
     private void showItemDetails(ListingItem item) {
         new android.app.AlertDialog.Builder(requireContext())
                 .setTitle(item.getTitle())
