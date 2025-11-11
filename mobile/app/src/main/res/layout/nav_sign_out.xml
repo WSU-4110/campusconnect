@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?android:attr/listDivider" />
+
+    <TextView
+        android:id="@+id/nav_sign_out"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:text="@string/menu_sign_out"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:drawableStart="@drawable/ic_menu_sign_out"
+        android:drawablePadding="32dp"
+        android:background="?attr/selectableItemBackground" />
+
+</LinearLayout>

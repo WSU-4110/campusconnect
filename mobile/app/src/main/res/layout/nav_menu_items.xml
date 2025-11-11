@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Home -->
+    <TextView
+        android:id="@+id/nav_home"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:text="@string/menu_home"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:drawableStart="@drawable/ic_menu_home"
+        android:drawablePadding="32dp"
+        android:background="?attr/selectableItemBackground" />
+
+    <!-- Fav -->
+    <TextView
+        android:id="@+id/nav_fav"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:text="@string/menu_fav"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:drawableStart="@drawable/ic_star_filled_black"
+        android:drawablePadding="32dp"
+        android:background="?attr/selectableItemBackground" />
+
+    <!-- Messages -->
+    <TextView
+        android:id="@+id/nav_messages"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:text="@string/menu_messages"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:drawableStart="@drawable/ic_menu_messages"
+        android:drawablePadding="32dp"
+        android:background="?attr/selectableItemBackground" />
+
+    <!-- Listings -->
+    <TextView
+        android:id="@+id/nav_listings"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:text="@string/menu_listings"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:drawableStart="@drawable/ic_menu_listings"
+        android:drawablePadding="32dp"
+        android:background="?attr/selectableItemBackground" />
+
+    <!-- Notifications -->
+    <TextView
+        android:id="@+id/nav_notifications"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:text="@string/menu_notifications"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:drawableStart="@drawable/ic_menu_notifications"
+        android:drawablePadding="32dp"
+        android:background="?attr/selectableItemBackground" />
+
+    <!-- Profile -->
+    <TextView
+        android:id="@+id/nav_profile"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:text="@string/menu_profile"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:drawableStart="@drawable/ic_menu_profile"
+        android:drawablePadding="32dp"
+        android:background="?attr/selectableItemBackground" />
+</LinearLayout>

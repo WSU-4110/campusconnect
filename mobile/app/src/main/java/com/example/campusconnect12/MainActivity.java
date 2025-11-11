@@ -1,12 +1,12 @@
 package com.example.campusconnect12;
 
+import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
 import android.view.Menu;
 
-import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.navigation.NavigationView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.navigation.NavController;
 import androidx.navigation.Navigation;
 import androidx.navigation.ui.AppBarConfiguration;
@@ -24,35 +24,65 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         setSupportActionBar(binding.appBarMain.toolbar);
 
-        /* [WIP] DEFAULT FAB
-        binding.appBarMain.fab.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                Snackbar.make(view, "Replace with your own action", Snackbar.LENGTH_LONG)
-                        .setAction("Action", null)
-                        .setAnchorView(R.id.fab).show();
-            }
-        });
-         */
-
-        // Sidebar
         DrawerLayout drawer = binding.drawerLayout;
         NavigationView navigationView = binding.navView;
-        // Passing each menu ID as a set of Ids because each
-        // menu should be considered as top level destinations.
+
+        // Setup NavController
+        NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_content_main);
         mAppBarConfiguration = new AppBarConfiguration.Builder(
-                R.id.nav_home, R.id.nav_gallery, R.id.nav_slideshow, R.id.nav_profile)
+                R.id.nav_home, R.id.nav_fav, R.id.nav_messages, R.id.nav_listings, R.id.nav_notifications, R.id.nav_profile)
                 .setOpenableLayout(drawer)
                 .build();
-        NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_content_main);
         NavigationUI.setupActionBarWithNavController(this, navController, mAppBarConfiguration);
-        // Connects the sidebar to page navigation
-        NavigationUI.setupWithNavController(navigationView, navController);
+
+        // Handle navigation item clicks manually
+        navigationView.findViewById(R.id.nav_home).setOnClickListener(v -> {
+            navController.navigate(R.id.nav_home);
+            drawer.closeDrawers();
+        });
+        navigationView.findViewById(R.id.nav_fav).setOnClickListener(v -> {
+            navController.navigate(R.id.nav_fav);
+            drawer.closeDrawers();
+        });
+        navigationView.findViewById(R.id.nav_messages).setOnClickListener(v -> {
+            navController.navigate(R.id.nav_messages);
+            drawer.closeDrawers();
+        });
+        navigationView.findViewById(R.id.nav_listings).setOnClickListener(v -> {
+            navController.navigate(R.id.nav_listings);
+            drawer.closeDrawers();
+        });
+        navigationView.findViewById(R.id.nav_notifications).setOnClickListener(v -> {
+            navController.navigate(R.id.nav_notifications);
+            drawer.closeDrawers();
+        });
+        navigationView.findViewById(R.id.nav_profile).setOnClickListener(v -> {
+            navController.navigate(R.id.nav_profile);
+            drawer.closeDrawers();
+        });
+
+        // Handle sign out
+        navigationView.findViewById(R.id.nav_sign_out).setOnClickListener(v -> {
+            // TODO: Add Firebase sign out later
+            new AlertDialog.Builder(this)
+                    .setTitle("Sign Out")
+                    .setMessage("Are you sure you want to sign out?")
+                    .setPositiveButton("Yes", (dialog, which) -> {
+                        // User clicked Yes - redirect to login
+                        Intent intent = new Intent(MainActivity.this, LoginActivity.class);
+                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        startActivity(intent);
+                        finish();
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+
+            drawer.closeDrawers();
+        });
     }
 
     @Override
