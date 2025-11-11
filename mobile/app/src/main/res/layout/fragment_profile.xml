@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/fullpage"
+    android:id="@+id/textProfile"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -211,14 +211,16 @@
                 android:gravity="center_vertical" />
         </LinearLayout>
 
-        <!-- "Subtitles" to bulk out page, change button order
+
+
+    </LinearLayout>
+
+    <!-- "Subtitles" to bulk out page, change button order
              - My Listings (view, edit, and create listings)
              - Favorites (view liked posted)
              - Messages (messages with other users)
              - Manage Profile (edit, sign out, delete profile)
              - Notifications (view profile notifications)
         -->
-
-    </LinearLayout>
 
 </LinearLayout>

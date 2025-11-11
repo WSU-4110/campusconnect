@@ -10,5 +10,10 @@
     <string name="menu_home">Home</string>
     <string name="menu_gallery">Gallery</string>
     <string name="menu_slideshow">Slideshow</string>
-    <string name="menu_profile">Profile</string>
+    <string name="menu_profile">Account</string> <!-- NOTE Internally Profile, Externally Account-->
+    <string name="menu_fav">Favorites</string>
+    <string name="menu_messages">Messages</string>
+    <string name="menu_listings">My Listings</string>
+    <string name="menu_notifications">Notifications</string>
+    <string name="menu_sign_out">Sign Out</string>
 </resources>
