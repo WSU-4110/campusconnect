@@ -17,7 +17,7 @@ public class StartScreenActivity extends AppCompatActivity {
         Button loginButton = findViewById(R.id.loginButton);
         loginButton.setOnClickListener(v -> {
             // TODO: Add backend login logic here
-            Intent intent = new Intent(StartScreenActivity.this, MainActivity.class);
+            Intent intent = new Intent(StartScreenActivity.this, LoginActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
             finish();
