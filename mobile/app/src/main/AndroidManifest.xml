@@ -25,6 +25,9 @@
         <activity
             android:name=".ListingDetailActivity"
             android:parentActivityName=".ui.home.HomeFragment" />
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

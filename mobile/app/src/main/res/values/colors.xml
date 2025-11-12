@@ -12,7 +12,9 @@
 
     <!--Custom Colors-->
     <color name="bg_white">#fafafa</color> <!-- Main background -->
+    <color name="lighter_grey_login">#e8e8ed</color> <!-- ONLY for login screen-->
     <color name="light_grey">#d0d0d6</color> <!-- Simple details -->
+    <color name="lighter_blue_gradient">#80adff</color> <!-- ONLY for gradient on login-->
     <color name="light_blue">#5A8EED</color> <!-- Secondary accent -->
     <color name="main_blue">#5a8eed</color> <!-- Main filler -->
     <color name="second_blue">#3052BA</color> <!-- Secondary filler, change later? -->
