@@ -16,9 +16,11 @@
     <color name="light_grey">#d0d0d6</color> <!-- Simple details -->
     <color name="lighter_blue_gradient">#80adff</color> <!-- ONLY for gradient on login-->
     <color name="light_blue">#5A8EED</color> <!-- Secondary accent -->
-    <color name="main_blue">#5a8eed</color> <!-- Main filler -->
+    <color name="main_blue">#467ee3</color> <!-- Main filler -->
+    <color name="darker_blue_login">#467ee3</color>
     <color name="second_blue">#3052BA</color> <!-- Secondary filler, change later? -->
     <color name="dark_grey_text">#545454</color> <!-- Secondary text -->
     <color name="dark_text">#040303</color> <!-- Main text -->
     <color name="main_yellow">#ffd058</color> <!-- Star image -->
+    <color name="transparent"><![CDATA[#FFFFFFFF]]></color>
 </resources>

@@ -13,7 +13,6 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
 
-
         Button loginButton = findViewById(R.id.loginButton);
         loginButton.setOnClickListener(v -> {
             // TODO: Add backend login logic here
