@@ -30,10 +30,15 @@ try {
     $data = json_decode(file_get_contents("php://input"), true);
 
     // Validate required fields
-    if (empty($data['user_id']) || empty($data['title']) || empty($data['price'])) {
+    if (empty($data['user_id']) || empty($data['title'])) {
         http_response_code(400);
         echo json_encode(["success" => false, "error" => "Missing required fields"]);
         exit;
+    }
+
+    // If price is empty, set to 0
+    if (!isset($data['price']) || $data['price'] === '' || $data['price'] === null) {
+        $data['price'] = '0';
     }
 
     // Ensure image is provided

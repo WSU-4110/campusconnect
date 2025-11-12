@@ -68,6 +68,7 @@ export default function CreateListing() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...formData,
+        price: formData.price === "" || formData.price === null ? "0" : formData.price,
         user_id: currentUser.uid,
         images: imageUrls,
       }),
@@ -120,7 +121,7 @@ export default function CreateListing() {
         </div>
 
         <div className="form-group">
-          <label className="form-label">Price ($)</label>
+          <label className="form-label">Price ($) <span style={{ color: "#6b7280", fontWeight: "normal" }}>(leave blank for free)</span></label>
           <input
             className="form-input"
             type="number"
