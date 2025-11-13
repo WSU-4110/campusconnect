@@ -75,12 +75,15 @@
                 android:inputType="textPassword" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Login Button -->
-        <Button
+        <!-- Sign Up Button -->
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/loginButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Sign Up" />
+            android:text="Sign Up"
+            android:textColor="@color/white"
+            app:backgroundTint="@color/main_blue"
+            app:cornerRadius="8dp" />
 
     </LinearLayout>
 

@@ -24,22 +24,28 @@
             </intent-filter>
         </activity>
 
+        <!-- Login -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CampusConnect12.NoActionBar" />
+
+        <!-- Sign Up -->
+        <activity
+            android:name=".SignUpActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CampusConnect12.NoActionBar" />
+
         <!-- Main -->
         <activity
             android:name=".MainActivity"
             android:exported="false"
             android:theme="@style/Theme.CampusConnect12.NoActionBar" />
 
-        <!-- Other -->
+        <!-- Main Page Listings -->
         <activity
             android:name=".ListingDetailActivity"
             android:parentActivityName=".ui.home.HomeFragment" />
-        <activity
-            android:name=".LoginActivity"
-            android:exported="false" />
-        <activity
-            android:name=".SignUpActivity"
-            android:exported="false" />
     </application>
 
 </manifest>

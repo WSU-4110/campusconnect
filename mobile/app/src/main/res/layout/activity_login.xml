@@ -30,7 +30,7 @@
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Email"
+            app:hintEnabled="false"
             android:layout_marginBottom="16dp">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -39,7 +39,10 @@
                 android:layout_height="wrap_content"
                 android:padding="10dp"
                 android:background="@color/lighter_grey_login"
-                android:inputType="textEmailAddress" />
+                android:textColor="@color/white"
+                android:hint="Email"
+                android:inputType="textEmailAddress"
+                android:textColorHint="@color/dark_grey_text" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Password Input -->
