@@ -15,19 +15,36 @@
 
         <!-- [WIP] Tweak image height -->
         <!-- Listing Image -->
+        <!-- Image ViewPager with Indicators -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardCornerRadius="5dp"
             app:cardElevation="12dp"
             app:cardUseCompatPadding="false">
-            <ImageView
-                android:id="@+id/detail_image"
+
+            <RelativeLayout
                 android:layout_width="match_parent"
-                android:layout_height="350dp"
-                android:scaleType="centerCrop"
-                android:background="@color/light_grey"
-                android:contentDescription="Listing image" />
+                android:layout_height="350dp">
+
+                <!-- ViewPager for swiping images -->
+                <androidx.viewpager2.widget.ViewPager2
+                    android:id="@+id/image_viewpager"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <!-- Dot indicators at bottom -->
+                <LinearLayout
+                    android:id="@+id/dots_container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentBottom="true"
+                    android:layout_centerHorizontal="true"
+                    android:layout_marginBottom="16dp"
+                    android:orientation="horizontal"
+                    android:padding="8dp" />
+
+            </RelativeLayout>
         </androidx.cardview.widget.CardView>
 
         <!-- Title and Price Container -->

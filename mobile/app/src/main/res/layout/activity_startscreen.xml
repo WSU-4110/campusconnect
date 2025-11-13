@@ -47,6 +47,7 @@
                 android:layout_marginBottom="16dp" />
 
             <!-- Sign Up Button -->
+            <!-- TODO delete that fucking shadow!!! -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/signupButton"
                 android:layout_width="match_parent"
@@ -54,11 +55,11 @@
                 android:paddingVertical="15dp"
                 android:text="Sign Up"
                 android:textColor="@color/lighter_grey_login"
+                android:elevation="0dp"
                 app:backgroundTint="@android:color/transparent"
                 app:strokeWidth="2dp"
                 app:strokeColor="@color/lighter_grey_login"
-                app:rippleColor="@color/lighter_grey_login"
-                app:cornerRadius="8dp" />
+                app:cornerRadius="8dp"/>
         </LinearLayout>
 
         <!-- Logo -->

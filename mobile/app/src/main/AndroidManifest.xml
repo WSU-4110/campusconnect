@@ -46,6 +46,11 @@
         <activity
             android:name=".ListingDetailActivity"
             android:parentActivityName=".ui.home.HomeFragment" />
+
+        <!-- Full Images -->
+        <activity
+            android:name=".FullscreenImageActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

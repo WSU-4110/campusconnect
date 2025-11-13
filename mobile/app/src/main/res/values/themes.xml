@@ -17,8 +17,19 @@
 
     <style name="Theme.CampusConnect12.NoActionBar">
         <!-- Status Bar -->
-        <item name="android:windowTranslucentStatus">false</item>
+        <item name="android:windowTranslucentStatus">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <!-- Action Bar-->
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+
+    <style name="Theme.CampusConnect12.WhiteActionBar">
+        <!-- Status Bar -->
+        <item name="android:windowTranslucentStatus">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <!-- Action Bar-->
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
