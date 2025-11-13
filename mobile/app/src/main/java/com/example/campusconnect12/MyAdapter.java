@@ -37,7 +37,7 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.ViewHolder> {
     public static class ViewHolder extends RecyclerView.ViewHolder {
         ImageView imageViewItem;
         TextView textViewTitle, textViewPrice, textViewDescription;
-        ImageButton buttonFavorite;
+        ImageButton favButton;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -45,7 +45,7 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.ViewHolder> {
             textViewTitle = itemView.findViewById(R.id.textViewTitle);
             textViewPrice = itemView.findViewById(R.id.textViewPrice);
             textViewDescription = itemView.findViewById(R.id.textViewDescription);
-            buttonFavorite = itemView.findViewById(R.id.buttonFavorite);
+            favButton = itemView.findViewById(R.id.buttonFavorite);
         }
     }
 
@@ -82,11 +82,38 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.ViewHolder> {
         });
 
         /* Star Fav Button */
-        holder.buttonFavorite.setSelected(item.isFavorite());
-        holder.buttonFavorite.setOnClickListener(v -> {
+        holder.favButton.setSelected(item.isFavorite());
+        holder.favButton.setOnClickListener(v -> {
             boolean newState = !item.isFavorite();
             item.setFavorite(newState);
-            holder.buttonFavorite.setSelected(newState);
+            holder.favButton.setSelected(newState);
+        });
+        // Confirm unfav
+        holder.favButton.setOnClickListener(v -> {
+            if (item.isFavorite()) {
+                // Show confirmation dialog
+                new androidx.appcompat.app.AlertDialog.Builder(holder.itemView.getContext())
+                        .setTitle("Remove from Favorites")
+                        .setMessage("Are you sure you want to remove this from favorites?")
+                        .setPositiveButton("Yes", (dialog, which) -> {
+                            item.setFavorite(false);
+                            holder.favButton.setSelected(false);
+
+                            // Remove from list and update UI
+                            dataList.remove(position);
+                            notifyItemRemoved(position);
+                            notifyItemRangeChanged(position, dataList.size());
+
+                            // TODO: Tell backend to unfavorite
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            } else {
+                // Add to favorites
+                item.setFavorite(true);
+                holder.favButton.setSelected(true);
+                // TODO: Tell backend to favorite
+            }
         });
     }
 
