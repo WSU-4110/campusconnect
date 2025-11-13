@@ -3,6 +3,9 @@ package com.example.campusconnect12;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.Menu;
+import android.view.View;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import com.google.android.material.navigation.NavigationView;
 
@@ -82,6 +85,21 @@ public class MainActivity extends AppCompatActivity {
                     .show();
 
             drawer.closeDrawers();
+        });
+
+        // Update nav header with user info
+        navigationView.post(() -> {
+            View headerView = navigationView.getHeaderView(0);
+            if (headerView != null) {
+                ImageView profileImage = headerView.findViewById(R.id.profile_image);
+                TextView profileName = headerView.findViewById(R.id.profile_name);
+                TextView profileEmail = headerView.findViewById(R.id.profile_email);
+
+                // TODO: Replace with actual user data from Firebase/backend
+                profileName.setText("John Doe");
+                profileEmail.setText("john.doe@example.com");
+                profileImage.setImageResource(R.drawable.demo_image_0);
+            }
         });
     }
 

@@ -28,6 +28,14 @@ public class ListingDetailActivity extends AppCompatActivity {
         if (item != null) {
             setupViews(item);
         }
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+    }
+    @Override
+    public boolean onSupportNavigateUp() {
+        finish();
+        return true;
     }
 
     private void setupViews(ListingItem item) {
