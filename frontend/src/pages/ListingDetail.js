@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export default function ListingDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [listing, setListing] = useState(null);
 
   useEffect(() => {
@@ -92,36 +95,73 @@ export default function ListingDetail() {
               </div>
             </div>
 
-            <Link
-              to="/"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "12px 28px",
-                backgroundColor: "#3b82f6",
-                color: "#fff",
-                borderRadius: 10,
-                textDecoration: "none",
-                fontWeight: "600",
-                fontSize: "1rem",
-                boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)",
-                transition: "all 0.3s ease",
-                width: "fit-content"
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.backgroundColor = "#2563eb";
-                e.currentTarget.style.transform = "translateY(-2px)";
-                e.currentTarget.style.boxShadow = "0 6px 16px rgba(59, 130, 246, 0.4)";
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.backgroundColor = "#3b82f6";
-                e.currentTarget.style.transform = "translateY(0)";
-                e.currentTarget.style.boxShadow = "0 4px 12px rgba(59, 130, 246, 0.3)";
-              }}
-            >
-              <span>←</span> Back to Listings
-            </Link>
+            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+              {user && user.uid !== listing.user_id && (
+                <button
+                  onClick={() => {
+                    // Navigate to messages and start a conversation
+                    navigate(`/messages?listing_id=${listing.id}&seller_id=${listing.user_id}`);
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "12px 28px",
+                    backgroundColor: "#16a34a",
+                    color: "#fff",
+                    borderRadius: 10,
+                    border: "none",
+                    fontWeight: "600",
+                    fontSize: "1rem",
+                    boxShadow: "0 4px 12px rgba(22, 163, 74, 0.3)",
+                    transition: "all 0.3s ease",
+                    cursor: "pointer",
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.backgroundColor = "#15803d";
+                    e.currentTarget.style.transform = "translateY(-2px)";
+                    e.currentTarget.style.boxShadow = "0 6px 16px rgba(22, 163, 74, 0.4)";
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.backgroundColor = "#16a34a";
+                    e.currentTarget.style.transform = "translateY(0)";
+                    e.currentTarget.style.boxShadow = "0 4px 12px rgba(22, 163, 74, 0.3)";
+                  }}
+                >
+                  💬 Message Seller
+                </button>
+              )}
+              
+              <Link
+                to="/"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "12px 28px",
+                  backgroundColor: "#3b82f6",
+                  color: "#fff",
+                  borderRadius: 10,
+                  textDecoration: "none",
+                  fontWeight: "600",
+                  fontSize: "1rem",
+                  boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)",
+                  transition: "all 0.3s ease",
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.backgroundColor = "#2563eb";
+                  e.currentTarget.style.transform = "translateY(-2px)";
+                  e.currentTarget.style.boxShadow = "0 6px 16px rgba(59, 130, 246, 0.4)";
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.backgroundColor = "#3b82f6";
+                  e.currentTarget.style.transform = "translateY(0)";
+                  e.currentTarget.style.boxShadow = "0 4px 12px rgba(59, 130, 246, 0.3)";
+                }}
+              >
+                <span>←</span> Back to Listings
+              </Link>
+            </div>
           </div>
 
           {/* Right side - Image */}

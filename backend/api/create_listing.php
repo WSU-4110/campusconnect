@@ -41,14 +41,11 @@ try {
         $data['price'] = '0';
     }
 
-    // Ensure image is provided
-    if (empty($data['images']) || !is_array($data['images']) || empty($data['images'][0])) {
-        http_response_code(400);
-        echo json_encode(["success" => false, "error" => "At least one image is required"]);
-        exit;
+    // Handle image - make it optional
+    $image_url = null;
+    if (!empty($data['images']) && is_array($data['images']) && !empty($data['images'][0])) {
+        $image_url = $data['images'][0];
     }
-
-    $image_url = $data['images'][0];
 
     // Insert new listing
     $stmt = $conn->prepare("

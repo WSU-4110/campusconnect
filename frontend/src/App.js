@@ -10,6 +10,7 @@ import Signup from "./pages/Signup";
 import Navbar from "./components/NavBar";
 import Profile from "./pages/Profile";
 import MyListings from "./pages/MyListings";
+import Messages from "./pages/Messages";
 import { AuthProvider } from "./context/AuthContext";
 
 export default function App() {
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="/signup" element={<Signup />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/my-listings" element={<MyListings />} />
+            <Route path="/messages" element={<Messages />} />
           </Routes>
         </Router>
       </AuthProvider>

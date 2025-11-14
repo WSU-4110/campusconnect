@@ -63,6 +63,7 @@ try {
 
     } else {
         // --- All listings ---
+        // Select all columns including category_id if it exists
         $stmt = $conn->prepare("
             SELECT id, user_id, title, description, price, campus_location, created_at, image_url
             FROM listings

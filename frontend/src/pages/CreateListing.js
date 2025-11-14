@@ -44,23 +44,21 @@ export default function CreateListing() {
       return;
     }
 
-    if (imageFiles.length === 0) {
-      setError("You must upload at least one image before posting a listing.");
-      return;
-    }
-
     setSubmitting(true);
     let imageUrls = [];
 
-    try {
-      imageUrls = await Promise.all(
-        imageFiles.map((file) => uploadListingImage(file, currentUser.uid))
-      );
-    } catch (uploadError) {
-      console.error("Image upload failed:", uploadError);
-      setError("Failed to upload one or more images.");
-      setSubmitting(false);
-      return;
+    // Upload images if provided
+    if (imageFiles.length > 0) {
+      try {
+        imageUrls = await Promise.all(
+          imageFiles.map((file) => uploadListingImage(file, currentUser.uid))
+        );
+      } catch (uploadError) {
+        console.error("Image upload failed:", uploadError);
+        setError("Failed to upload one or more images.");
+        setSubmitting(false);
+        return;
+      }
     }
 
     const response = await fetch("http://localhost:8080/api/create_listing.php", {

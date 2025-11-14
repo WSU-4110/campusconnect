@@ -40,6 +40,23 @@ export default function Navbar() {
       {/* Right side - Actions */}
       <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
         <Link
+          to="/messages"
+          style={{
+            backgroundColor: "#7c3aed",
+            color: "white",
+            padding: "10px 18px",
+            borderRadius: "8px",
+            textDecoration: "none",
+            fontWeight: "600",
+            fontSize: "14px",
+            transition: "background-color 0.2s ease",
+          }}
+          onMouseOver={(e) => (e.target.style.backgroundColor = "#6d28d9")}
+          onMouseOut={(e) => (e.target.style.backgroundColor = "#7c3aed")}
+        >
+          💬 Messages
+        </Link>
+        <Link
           to="/create"
           style={{
             backgroundColor: "#16a34a",

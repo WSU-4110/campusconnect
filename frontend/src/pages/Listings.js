@@ -9,11 +9,9 @@ export default function Listings() {
     fetch("http://localhost:8080/api/listings.php")
       .then((res) => res.json())
       .then((data) => {
-        // filter out listings without image_url
-        const filtered = (data.data || data || []).filter(
-          (item) => item.image_url && item.image_url.trim() !== ""
-        );
-        setListings(filtered);
+        // Handle different response formats
+        const listingsArray = (data.success && data.data) ? data.data : (Array.isArray(data) ? data : (data.data || []));
+        setListings(listingsArray);
         setLoading(false);
       })
       .catch((err) => {
@@ -42,12 +40,26 @@ export default function Listings() {
           key={item.id}
           style={card}
         >
-          <img
-            src={item.image_url}
-            alt={item.title}
-            style={image}
-            onError={(e) => (e.target.style.display = "none")}
-          />
+          {item.image_url && item.image_url.trim() !== "" ? (
+            <img
+              src={item.image_url}
+              alt={item.title}
+              style={image}
+              onError={(e) => (e.target.style.display = "none")}
+            />
+          ) : (
+            <div style={{
+              ...image,
+              backgroundColor: "#f3f4f6",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#9ca3af",
+              fontSize: "0.875rem"
+            }}>
+              No Image
+            </div>
+          )}
           <div style={cardContent}>
             <h3 style={title}>{item.title}</h3>
             <p style={price}>
