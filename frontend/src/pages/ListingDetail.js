@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function ListingDetail() {
   const { id } = useParams();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [listing, setListing] = useState(null);
 
   useEffect(() => {
@@ -12,6 +13,32 @@ export default function ListingDetail() {
       .then((res) => res.json())
       .then((data) => setListing(data));
   }, [id]);
+
+  const handleDelete = async () => {
+    if (!window.confirm("Are you sure you want to delete this listing?")) {
+      return;
+    }
+
+    try {
+      const response = await fetch("http://localhost:8080/api/delete_listing.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: parseInt(id) }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        alert("Listing deleted successfully!");
+        navigate("/my-listings");
+      } else {
+        alert("Failed to delete listing: " + (data.error || "Unknown error"));
+      }
+    } catch (error) {
+      console.error("Delete error:", error);
+      alert("Error deleting listing. Please try again.");
+    }
+  };
 
   if (!listing)
     return (
@@ -129,6 +156,7 @@ export default function ListingDetail() {
               </Link>
 
               {isOwner && (
+                <>
                 <Link
                   to={`/edit/${id}`}
                   style={{
@@ -159,6 +187,39 @@ export default function ListingDetail() {
                 >
                   Edit Listing
                 </Link>
+
+                <button
+                    onClick={handleDelete}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: "12px 28px",
+                      backgroundColor: "#ef4444",
+                      color: "#fff",
+                      borderRadius: 10,
+                      border: "none",
+                      fontWeight: "600",
+                      fontSize: "1rem",
+                      boxShadow: "0 4px 12px rgba(239, 68, 68, 0.3)",
+                      transition: "all 0.3s ease",
+                      cursor: "pointer",
+                      width: "fit-content"
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.backgroundColor = "#dc2626";
+                      e.currentTarget.style.transform = "translateY(-2px)";
+                      e.currentTarget.style.boxShadow = "0 6px 16px rgba(239, 68, 68, 0.4)";
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.backgroundColor = "#ef4444";
+                      e.currentTarget.style.transform = "translateY(0)";
+                      e.currentTarget.style.boxShadow = "0 4px 12px rgba(239, 68, 68, 0.3)";
+                    }}
+                  >
+                    Delete Listing
+                  </button>
+                </>
               )}
             </div>
           </div>
