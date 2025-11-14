@@ -88,7 +88,7 @@ export default function EditListing() {
 
       if (data.success) {
         alert("Listing updated successfully!");
-        navigate("/manage");
+        navigate("/my-listings");
       } else {
         setError(data.error || "Failed to update listing");
       }

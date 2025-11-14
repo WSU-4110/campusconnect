@@ -38,26 +38,33 @@ export default function MyListings() {
     );
 
   return (
-    <div style={gridContainer}>
-      {listings.map((item) => (
-        <div key={item.id} style={cardWrapper}>
-          <Link to={`/listing/${item.id}`} style={card}>
-            <img
-              src={item.image_url}
-              alt={item.title}
-              style={image}
-              onError={(e) => (e.target.style.display = "none")}
-            />
-            <div style={cardContent}>
-              <h3 style={title}>{item.title}</h3>
-              <p style={price}>
-                {parseFloat(item.price) === 0 ? "Free" : `$${item.price}`}
-              </p>
-              <p style={desc}>{item.description}</p>
-            </div>
-          </Link>
-        </div>
-      ))}
+    <div style={pageContainer}>
+      <div style={headerBar}>
+        <h2 style={headerTitle}>My Listings</h2>
+        <span style={listingCount}>{listings.length} {listings.length === 1 ? 'listing' : 'listings'}</span>
+      </div>
+
+      <div style={gridContainer}>
+        {listings.map((item) => (
+          <div key={item.id} style={cardWrapper}>
+            <Link to={`/listing/${item.id}`} style={card}>
+              <img
+                src={item.image_url}
+                alt={item.title}
+                style={image}
+                onError={(e) => (e.target.style.display = "none")}
+              />
+              <div style={cardContent}>
+                <h3 style={title}>{item.title}</h3>
+                <p style={price}>
+                  {parseFloat(item.price) === 0 ? "Free" : `$${item.price}`}
+                </p>
+                <p style={desc}>{item.description}</p>
+              </div>
+            </Link>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -67,6 +74,29 @@ const gridContainer = {
   gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
   gap: "24px",
   padding: "40px",
+};
+
+const pageContainer = {
+  padding: "40px",
+};
+
+const headerBar = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  marginBottom: "24px",
+};
+
+const headerTitle = {
+  fontSize: "24px",
+  fontWeight: "700",
+  margin: 0,
+  color: "#111827",
+};
+
+const listingCount = {
+  fontSize: "16px",
+  color: "#6b7280",
 };
 
 const cardWrapper = {
@@ -112,24 +142,6 @@ const price = {
 const desc = {
   fontSize: "14px",
   color: "#4b5563",
-};
-
-const buttonContainer = {
-  padding: "12px",
-  paddingTop: "0",
-};
-
-const editBtn = {
-  display: "block",
-  width: "100%",
-  textAlign: "center",
-  backgroundColor: "#f59e0b",
-  color: "white",
-  padding: "10px",
-  borderRadius: "8px",
-  fontWeight: "600",
-  textDecoration: "none",
-  transition: "background-color 0.2s ease",
 };
 
 const loadingText = {

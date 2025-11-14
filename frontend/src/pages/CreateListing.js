@@ -81,7 +81,7 @@ export default function CreateListing() {
 
     if (data.success) {
       alert("Listing created successfully!");
-      navigate("/");
+      navigate("/my-listings");
     } else {
       setError(data.error || "Failed to create listing.");
     }
