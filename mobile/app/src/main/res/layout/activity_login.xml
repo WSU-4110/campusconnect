@@ -34,12 +34,12 @@
             android:layout_marginBottom="16dp">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/emailInput"
+                android:id="@+id/loginEmailInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:padding="10dp"
                 android:background="@color/lighter_grey_login"
-                android:textColor="@color/white"
+                android:textColor="@color/dark_text"
                 android:hint="Email"
                 android:inputType="textEmailAddress"
                 android:textColorHint="@color/dark_grey_text" />
@@ -49,26 +49,31 @@
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Password"
+            app:hintEnabled="false"
             app:passwordToggleEnabled="true"
-            android:layout_marginBottom="24dp">
+            android:layout_marginBottom="16dp">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/passwordInput"
+                android:id="@+id/loginPasswordInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:padding="10dp"
                 android:background="@color/lighter_grey_login"
-                android:inputType="textPassword" />
+                android:textColor="@color/dark_text"
+                android:hint="Password"
+                android:inputType="textPassword"
+                android:textColorHint="@color/dark_grey_text" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Login Button -->
-        <Button
-            android:id="@+id/loginButton"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/loginLoginButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Login" />
+            android:text="Login"
+            android:textColor="@color/white"
+            app:backgroundTint="@color/main_blue"
+            app:cornerRadius="8dp" />
 
     </LinearLayout>
-
 </LinearLayout>

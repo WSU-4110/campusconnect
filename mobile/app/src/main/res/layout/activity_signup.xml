@@ -30,61 +30,68 @@
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Username"
+            app:hintEnabled="false"
             android:layout_marginBottom="16dp">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/usernameInput"
+                android:id="@+id/signupUsernameInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:padding="10dp"
                 android:background="@color/lighter_grey_login"
-                android:inputType="textEmailAddress" />
+                android:textColor="@color/dark_text"
+                android:hint="Username"
+                android:inputType="text"
+                android:textColorHint="@color/dark_grey_text" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Email Input -->
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Email"
+            app:hintEnabled="false"
             android:layout_marginBottom="16dp">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/emailInput"
+                android:id="@+id/signupEmailInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:padding="10dp"
                 android:background="@color/lighter_grey_login"
-                android:inputType="textEmailAddress" />
+                android:textColor="@color/dark_text"
+                android:hint="Email"
+                android:inputType="textEmailAddress"
+                android:textColorHint="@color/dark_grey_text" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Password Input -->
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Password"
+            app:hintEnabled="false"
             app:passwordToggleEnabled="true"
-            android:layout_marginBottom="24dp">
+            android:layout_marginBottom="16dp">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/passwordInput"
+                android:id="@+id/signupPasswordInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:padding="10dp"
                 android:background="@color/lighter_grey_login"
-                android:inputType="textPassword" />
+                android:textColor="@color/dark_text"
+                android:hint="Password"
+                android:inputType="textPassword"
+                android:textColorHint="@color/dark_grey_text" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Sign Up Button -->
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/loginButton"
+            android:id="@+id/signupSignupButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Sign Up"
             android:textColor="@color/white"
             app:backgroundTint="@color/main_blue"
             app:cornerRadius="8dp" />
-
     </LinearLayout>
-
 </LinearLayout>

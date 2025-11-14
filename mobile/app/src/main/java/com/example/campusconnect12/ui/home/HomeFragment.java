@@ -15,6 +15,7 @@ import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -43,7 +44,7 @@ public class HomeFragment extends Fragment {
     private TextView buttonPage1, buttonPage2, buttonPage3;
 
     private int currentPage = 1;
-    private final int itemsPerPage = 25;
+    private final int itemsPerPage = 20; // Even numbers only
     private int totalPages = 1;
 
     @Override //Screen Creation
@@ -57,7 +58,7 @@ public class HomeFragment extends Fragment {
 
     private void setupViews(View root) {
         recyclerView = root.findViewById(R.id.recyclerViewHome);
-        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+        recyclerView.setLayoutManager(new GridLayoutManager(getContext(), 2)); 
         recyclerView.addItemDecoration(new RecyclerViewItemDecoration(getContext(), R.drawable.recycleview_divider));
 
         //Button Setup

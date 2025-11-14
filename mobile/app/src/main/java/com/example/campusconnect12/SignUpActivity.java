@@ -13,7 +13,7 @@ public class SignUpActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_signup);
 
-        Button loginButton = findViewById(R.id.loginButton);
+        Button loginButton = findViewById(R.id.signupSignupButton);
         loginButton.setOnClickListener(v -> {
             // TODO: Add backend login logic here
             // Currently skips validation and just goes to main page

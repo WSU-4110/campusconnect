@@ -40,12 +40,13 @@
         <activity
             android:name=".MainActivity"
             android:exported="false"
-            android:theme="@style/Theme.CampusConnect12.NoActionBar" />
+            android:theme="@style/Theme.CampusConnect12.WhiteActionBar" />
 
-        <!-- Main Page Listings -->
+        <!-- Listings Details -->
         <activity
             android:name=".ListingDetailActivity"
-            android:parentActivityName=".ui.home.HomeFragment" />
+            android:parentActivityName=".ui.home.HomeFragment"
+            android:theme="@style/Theme.CampusConnect12.WhiteActionBar" />
 
         <!-- Full Images -->
         <activity
