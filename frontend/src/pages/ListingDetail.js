@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { ref, deleteObject } from "firebase/storage";
+import { storage } from "../firebase";
 
 export default function ListingDetail() {
   const { id } = useParams();
@@ -20,6 +22,25 @@ export default function ListingDetail() {
     }
 
     try {
+      if (listing.image_url) {
+        try { // Delete image from firebase
+          const imageUrl = listing.image_url;
+          const baseUrl = "https://firebasestorage.googleapis.com/v0/b/";
+          
+          if (imageUrl.startsWith(baseUrl)) {
+            const pathStart = imageUrl.indexOf("/o/") + 3;
+            const pathEnd = imageUrl.indexOf("?");
+            const filePath = decodeURIComponent(imageUrl.substring(pathStart, pathEnd));
+            
+            const imageRef = ref(storage, filePath);
+            await deleteObject(imageRef);
+            console.log("Image deleted from Firebase Storage");
+          }
+        } catch (imgError) {
+          console.warn("Failed to delete image from storage:", imgError);
+        }
+      }
+
       const response = await fetch("http://localhost:8080/api/delete_listing.php", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
