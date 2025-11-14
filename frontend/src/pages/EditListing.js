@@ -58,10 +58,12 @@ export default function EditListing() {
     setSubmitting(true);
     setError("");
 
+    const priceValue = formData.price === "" || parseFloat(formData.price) === 0 ? "0.00" : parseFloat(formData.price).toFixed(2);
+
     const submitData = {
       id: parseInt(id),
       ...formData,
-      price: formData.price === "" ? "0.00" : formData.price,
+      price: priceValue,
     };
 
     try {
@@ -161,7 +163,7 @@ export default function EditListing() {
 
         <div>
           <label style={{ display: "block", marginBottom: "5px", fontWeight: "bold" }}>
-            Price ($) <span style={{ color: "#666", fontWeight: "normal" }}>(leave blank for free)</span>
+            Price ($) <span style={{ color: "#6b7280", fontWeight: "normal" }}>(Enter 0 or leave blank for free)</span>
           </label>
           <input
             type="number"
@@ -170,7 +172,6 @@ export default function EditListing() {
             onChange={handleChange}
             min="0"
             step="0.01"
-            placeholder="0.00 (free if blank)"
             style={{
               width: "100%",
               padding: "10px",

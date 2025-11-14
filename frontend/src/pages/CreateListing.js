@@ -63,11 +63,14 @@ export default function CreateListing() {
       return;
     }
 
+    const priceValue = formData.price === "" || parseFloat(formData.price) === 0 ? "0.00" : parseFloat(formData.price).toFixed(2);
+
     const response = await fetch("http://localhost:8080/api/create_listing.php", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...formData,
+        price: priceValue,
         user_id: currentUser.uid,
         images: imageUrls,
       }),
@@ -120,7 +123,7 @@ export default function CreateListing() {
         </div>
 
         <div className="form-group">
-          <label className="form-label">Price ($)</label>
+          <label className="form-label">Price ($) <span style={{ color: "#6b7280", fontWeight: "normal" }}>(Enter 0 or leave blank for free)</span></label>
           <input
             className="form-input"
             type="number"
