@@ -61,9 +61,9 @@ try {
             VALUES (:listing_id, :sender_id, :receiver_id, :message)
         ");
         $stmt->bindParam(':listing_id', $listing_id, PDO::PARAM_INT);
-        $stmt->bindParam(':sender_id', $sender_id);
-        $stmt->bindParam(':receiver_id', $receiver_id);
-        $stmt->bindParam(':message', $message);
+        $stmt->bindParam(':sender_id', $sender_id, PDO::PARAM_STR);
+        $stmt->bindParam(':receiver_id', $receiver_id, PDO::PARAM_STR);
+        $stmt->bindParam(':message', $message, PDO::PARAM_STR);
         $stmt->execute();
         
         $message_id = $conn->lastInsertId();
@@ -119,7 +119,7 @@ try {
                          CASE WHEN m.sender_id = :user_id THEN r.name ELSE s.name END
                 ORDER BY MAX(m.created_at) DESC
             ");
-            $stmt->bindParam(':user_id', $user_id);
+            $stmt->bindParam(':user_id', $user_id, PDO::PARAM_STR);
             $stmt->execute();
             $conversations = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
@@ -135,8 +135,8 @@ try {
                     LIMIT 1
                 ");
                 $stmt2->bindParam(':listing_id', $conv['listing_id'], PDO::PARAM_INT);
-                $stmt2->bindParam(':user_id', $user_id);
-                $stmt2->bindParam(':other_user_id', $conv['other_user_id']);
+                $stmt2->bindParam(':user_id', $user_id, PDO::PARAM_STR);
+                $stmt2->bindParam(':other_user_id', $conv['other_user_id'], PDO::PARAM_STR);
                 $stmt2->execute();
                 $lastMsg = $stmt2->fetch(PDO::FETCH_ASSOC);
                 $conv['last_message'] = $lastMsg ? $lastMsg['message'] : '';
@@ -168,8 +168,8 @@ try {
                 ORDER BY m.created_at ASC
             ");
             $stmt->bindParam(':listing_id', $listing_id, PDO::PARAM_INT);
-            $stmt->bindParam(':user_id', $user_id);
-            $stmt->bindParam(':other_user_id', $other_user_id);
+            $stmt->bindParam(':user_id', $user_id, PDO::PARAM_STR);
+            $stmt->bindParam(':other_user_id', $other_user_id, PDO::PARAM_STR);
             $stmt->execute();
             $messages = $stmt->fetchAll(PDO::FETCH_ASSOC);
             

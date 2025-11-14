@@ -12,6 +12,15 @@ const firebaseConfig = {
   measurementId: process.env.REACT_APP_FIREBASE_MEASUREMENT_ID
 };
 
+// Validate required Firebase config
+const requiredConfig = ['apiKey', 'authDomain', 'projectId', 'storageBucket'];
+const missingConfig = requiredConfig.filter(key => !firebaseConfig[key]);
+
+if (missingConfig.length > 0) {
+  console.error('Missing Firebase configuration:', missingConfig);
+  throw new Error(`Missing required Firebase config: ${missingConfig.join(', ')}`);
+}
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const storage = getStorage(app);

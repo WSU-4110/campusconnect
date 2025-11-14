@@ -47,18 +47,27 @@ try {
         $image_url = $data['images'][0];
     }
 
+    // Handle category_id - use provided value or default to 1
+    $category_id = isset($data['category_id']) && $data['category_id'] !== '' && $data['category_id'] !== null 
+        ? intval($data['category_id']) 
+        : 1; // Default category_id
+
+    // Ensure description is not null (schema requires NOT NULL)
+    $description = $data['description'] ?? '';
+
     // Insert new listing
     $stmt = $conn->prepare("
-        INSERT INTO listings (user_id, title, description, price, campus_location, image_url, status)
-        VALUES (:user_id, :title, :description, :price, :campus_location, :image_url, 'active')
+        INSERT INTO listings (user_id, title, description, price, campus_location, image_url, category_id, status)
+        VALUES (:user_id, :title, :description, :price, :campus_location, :image_url, :category_id, 'active')
     ");
 
     $stmt->bindParam(':user_id', $data['user_id'], PDO::PARAM_STR); // Firebase UID = string
     $stmt->bindParam(':title', $data['title'], PDO::PARAM_STR);
-    $stmt->bindParam(':description', $data['description'], PDO::PARAM_STR);
+    $stmt->bindParam(':description', $description, PDO::PARAM_STR);
     $stmt->bindParam(':price', $data['price'], PDO::PARAM_STR);
     $stmt->bindParam(':campus_location', $data['campus_location'], PDO::PARAM_STR);
     $stmt->bindParam(':image_url', $image_url, PDO::PARAM_STR);
+    $stmt->bindParam(':category_id', $category_id, PDO::PARAM_INT);
 
     if ($stmt->execute()) {
         $listing_id = $conn->lastInsertId();

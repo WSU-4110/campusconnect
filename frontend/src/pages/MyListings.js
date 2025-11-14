@@ -9,13 +9,16 @@ export default function MyListings() {
 
   useEffect(() => {
     if (!user) return;
-    fetch(`http://localhost:8080/api/listings.php?mine=true&user_id=${user.uid}`)
-      .then((res) => res.json())
+    fetch(`http://localhost:8080/api/listings.php?user_id=${user.uid}`)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.json();
+      })
       .then((data) => {
-        const filtered = (data.data || data || []).filter(
-          (item) => item.image_url && item.image_url.trim() !== ""
-        );
-        setListings(filtered);
+        const listingsArray = (data.success && data.data) ? data.data : (Array.isArray(data) ? data : (data.data || []));
+        setListings(listingsArray);
         setLoading(false);
       })
       .catch((err) => {

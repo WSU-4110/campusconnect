@@ -24,19 +24,55 @@ if (!$uid || !$email) {
 
 $db = (new Database())->getConnection();
 
-// Check if user exists
-$stmt = $db->prepare("SELECT id FROM users WHERE id = :id");
-$stmt->execute([':id' => $uid]);
-
-if ($stmt->rowCount() === 0) {
-  // Insert new Firebase user
-  $insert = $db->prepare("INSERT INTO users (id, email, name, password_hash, verified) VALUES (:id, :email, :name, 'FIREBASE_USER', 1)");
-  $insert->execute([
-    ':id' => $uid,
-    ':email' => $email,
-    ':name' => $name ?? 'Unknown User'
-  ]);
+if (!$db) {
+  http_response_code(500);
+  echo json_encode(["success" => false, "error" => "Database connection failed"]);
+  exit;
 }
 
-echo json_encode(["success" => true]);
+try {
+  // Check if user exists
+  $stmt = $db->prepare("SELECT id FROM users WHERE id = :id");
+  $stmt->execute([':id' => $uid]);
+
+  if ($stmt->rowCount() === 0) {
+    // Check if email already exists with different UID
+    $emailStmt = $db->prepare("SELECT id FROM users WHERE email = :email");
+    $emailStmt->execute([':email' => $email]);
+    $existingUser = $emailStmt->fetch(PDO::FETCH_ASSOC);
+    
+    if ($existingUser) {
+      // Email exists but with different UID - this is a conflict
+      // For now, just update the existing user's name if needed
+      $update = $db->prepare("UPDATE users SET name = :name WHERE email = :email");
+      $update->execute([
+        ':email' => $email,
+        ':name' => $name ?? 'Unknown User'
+      ]);
+    } else {
+      // Insert new Firebase user
+      $insert = $db->prepare("INSERT INTO users (id, email, name, password_hash, verified) VALUES (:id, :email, :name, 'FIREBASE_USER', 1)");
+      $insert->execute([
+        ':id' => $uid,
+        ':email' => $email,
+        ':name' => $name ?? 'Unknown User'
+      ]);
+    }
+  } else {
+    // User exists - update name if provided
+    $update = $db->prepare("UPDATE users SET name = :name WHERE id = :id");
+    $update->execute([
+      ':id' => $uid,
+      ':name' => $name ?? 'Unknown User'
+    ]);
+  }
+
+  echo json_encode(["success" => true]);
+} catch (PDOException $e) {
+  http_response_code(500);
+  echo json_encode([
+    "success" => false,
+    "error" => "Database error: " . $e->getMessage()
+  ]);
+}
 ?>

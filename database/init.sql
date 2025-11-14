@@ -14,11 +14,14 @@ CREATE TABLE listings (
     id INT PRIMARY KEY AUTO_INCREMENT,
     user_id VARCHAR(255) NOT NULL,
     title VARCHAR(255) NOT NULL,
-    description TEXT,
+    description TEXT NOT NULL,
     price DECIMAL(10,2),
-    campus_location VARCHAR(100),
+    campus_location VARCHAR(100) NOT NULL,
+    image_url VARCHAR(500) DEFAULT NULL,
+    category_id INT NOT NULL DEFAULT 1,
     status ENUM('active', 'archived', 'deleted') DEFAULT 'active',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 

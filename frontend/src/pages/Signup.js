@@ -24,7 +24,31 @@ export default function Signup() {
     }
 
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+      
+      // Register user in database
+      if (user) {
+        try {
+          const response = await fetch("http://localhost:8080/api/register_firebase_user.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              uid: user.uid,
+              email: user.email,
+              name: user.displayName || user.email?.split("@")[0] || "User"
+            })
+          });
+          
+          if (!response.ok) {
+            console.warn("Failed to register user in database, but Firebase signup succeeded");
+          }
+        } catch (regError) {
+          console.error("Error registering user in database:", regError);
+          // Continue anyway - user is signed up in Firebase
+        }
+      }
+      
       navigate("/");
     } catch (err) {
       setError(err.message);

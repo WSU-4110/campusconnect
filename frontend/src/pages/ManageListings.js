@@ -15,10 +15,16 @@ export default function ManageListings() {
   }, [authLoading, user]);
 
   const fetchUserListings = (uid) => {
-    fetch(`http://localhost:8080/api/listings.php?mine=true&user_id=${uid}`)
-      .then((res) => res.json())
+    fetch(`http://localhost:8080/api/listings.php?user_id=${uid}`)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.json();
+      })
       .then((data) => {
-        setListings(data.data || []);
+        const listingsArray = (data.success && data.data) ? data.data : (Array.isArray(data) ? data : (data.data || []));
+        setListings(listingsArray);
         setLoading(false);
       })
       .catch((err) => {
@@ -36,6 +42,11 @@ export default function ManageListings() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
       });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
       const data = await response.json();
       if (data.success) {
         alert("Listing deleted successfully!");

@@ -36,6 +36,7 @@ try {
     }
     
     $price = !empty($data['price']) ? $data['price'] : 0.00;
+    $description = $data['description'] ?? ''; // Ensure description is not null
     
     $stmt = $conn->prepare(
         "UPDATE listings 
@@ -45,7 +46,7 @@ try {
     
     $stmt->bindParam(':id', $data['id'], PDO::PARAM_INT);
     $stmt->bindParam(':title', $data['title'], PDO::PARAM_STR);
-    $stmt->bindParam(':description', $data['description'], PDO::PARAM_STR);
+    $stmt->bindParam(':description', $description, PDO::PARAM_STR);
     $stmt->bindParam(':price', $price, PDO::PARAM_STR);
     $stmt->bindParam(':campus_location', $data['campus_location'], PDO::PARAM_STR);
     

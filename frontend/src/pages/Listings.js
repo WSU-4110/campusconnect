@@ -7,7 +7,12 @@ export default function Listings() {
 
   useEffect(() => {
     fetch("http://localhost:8080/api/listings.php")
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.json();
+      })
       .then((data) => {
         // Handle different response formats
         const listingsArray = (data.success && data.data) ? data.data : (Array.isArray(data) ? data : (data.data || []));

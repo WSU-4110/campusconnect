@@ -30,9 +30,16 @@ export default function Messages() {
       const response = await fetch(
         `http://localhost:8080/api/messages.php?user_id=${user.uid}`
       );
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
       const data = await response.json();
       if (data.success) {
         setConversations(data.data || []);
+      } else {
+        console.error("Error loading conversations:", data.error);
       }
     } catch (error) {
       console.error("Error loading conversations:", error);
@@ -48,9 +55,16 @@ export default function Messages() {
       const response = await fetch(
         `http://localhost:8080/api/messages.php?listing_id=${listingId}&user_id=${user.uid}&other_user_id=${otherUserId}`
       );
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
       const data = await response.json();
       if (data.success) {
         setMessages(data.data || []);
+      } else {
+        console.error("Error loading messages:", data.error);
       }
     } catch (error) {
       console.error("Error loading messages:", error);
@@ -128,6 +142,10 @@ export default function Messages() {
           message: newMessage.trim(),
         }),
       });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
 
       const data = await response.json();
       if (data.success) {

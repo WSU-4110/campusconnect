@@ -40,7 +40,10 @@ try {
             echo json_encode($listing, JSON_PRETTY_PRINT);
         } else {
             http_response_code(404);
-            echo json_encode(["success" => false, "error" => "Listing not found"]);
+            echo json_encode([
+                "success" => false,
+                "error" => "Listing not found"
+            ]);
         }
 
     } elseif (isset($_GET['user_id'])) {
@@ -51,7 +54,7 @@ try {
             WHERE user_id = :user_id
             ORDER BY created_at DESC
         ");
-        $stmt->bindParam(':user_id', $_GET['user_id']);
+        $stmt->bindParam(':user_id', $_GET['user_id'], PDO::PARAM_STR);
         $stmt->execute();
         $listings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 

@@ -17,10 +17,15 @@ export default function EditListing() {
   useEffect(() => {
     // Fetch the listing data
     fetch(`http://localhost:8080/api/listings.php?id=${id}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.json();
+      })
       .then((data) => {
-        if (data.error) {
-          setError("Listing not found");
+        if (data.error || data.success === false) {
+          setError(data.error || "Listing not found");
           setLoading(false);
           return;
         }
@@ -64,6 +69,10 @@ export default function EditListing() {
         },
         body: JSON.stringify(submitData),
       });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
 
       const data = await response.json();
 

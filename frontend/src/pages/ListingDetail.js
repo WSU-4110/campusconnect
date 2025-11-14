@@ -10,8 +10,23 @@ export default function ListingDetail() {
 
   useEffect(() => {
     fetch(`http://localhost:8080/api/listings.php?id=${id}`)
-      .then((res) => res.json())
-      .then((data) => setListing(data));
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((data) => {
+        if (data.error) {
+          setListing({ error: data.error });
+        } else {
+          setListing(data);
+        }
+      })
+      .catch((err) => {
+        console.error("Error fetching listing:", err);
+        setListing({ error: "Failed to load listing" });
+      });
   }, [id]);
 
   if (!listing)
