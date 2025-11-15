@@ -4,17 +4,87 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import com.example.campusconnect12.R;
+import java.util.ArrayList;
+import java.util.List;
 
 public class NotificationsFragment extends Fragment {
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_notifications, container, false);
-}
+        View view = inflater.inflate(R.layout.fragment_notifications, container, false);
+
+        RecyclerView recyclerView = view.findViewById(R.id.recyclerView);
+        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+
+        // Fake notifications
+        List<NotificationItem> notifications = new ArrayList<>();
+        notifications.add(new NotificationItem("New message from Alice", "2 hours ago"));
+        notifications.add(new NotificationItem("Your listing 'Bike' has a new favorite", "5 hours ago"));
+        notifications.add(new NotificationItem("Bob commented on your listing", "1 day ago"));
+
+        NotificationAdapter adapter = new NotificationAdapter(notifications);
+        recyclerView.setAdapter(adapter);
+
+        return view;
+    }
+
+    // Simple notification item class
+    static class NotificationItem {
+        String message;
+        String time;
+
+        NotificationItem(String message, String time) {
+            this.message = message;
+            this.time = time;
+        }
+    }
+
+    // Simple adapter
+    static class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapter.ViewHolder> {
+        List<NotificationItem> items;
+
+        NotificationAdapter(List<NotificationItem> items) {
+            this.items = items;
+        }
+
+        static class ViewHolder extends RecyclerView.ViewHolder {
+            TextView message, time;
+
+            ViewHolder(View v) {
+                super(v);
+                message = v.findViewById(R.id.notification_message);
+                time = v.findViewById(R.id.notification_time);
+            }
+        }
+
+        @NonNull
+        @Override
+        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_notification, parent, false);
+            return new ViewHolder(v);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+            NotificationItem item = items.get(position);
+            holder.message.setText(item.message);
+            holder.time.setText(item.time);
+        }
+
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
+    }
 }

@@ -38,6 +38,7 @@ public class HomeFragment extends Fragment {
     private RecyclerView recyclerView;
     private MyAdapter adapter;
     private List<ListingItem> allItems = new ArrayList<>(); //[DEMO] DATA DELETE LATER
+    private List<ListingItem> filteredItems = new ArrayList<>();
 
     //Pagination Section
     private TextView buttonPrev, buttonNext;
@@ -100,6 +101,35 @@ public class HomeFragment extends Fragment {
         recyclerView.setAdapter(adapter);
     }
 
+    public void filterListings(String query) {
+        filteredItems.clear();
+
+        if (query.isEmpty()) {
+            filteredItems.addAll(allItems);
+        } else {
+            String lowerQuery = query.toLowerCase();
+            for (ListingItem item : allItems) {
+                if (item.getTitle().toLowerCase().contains(lowerQuery) ||
+                        item.getDescription().toLowerCase().contains(lowerQuery)) {
+                    filteredItems.add(item);
+                }
+            }
+        }
+
+        totalPages = (int) Math.ceil((double) filteredItems.size() / itemsPerPage);
+        currentPage = 1;
+        loadPage(currentPage);
+    }
+
+
+
+
+
+
+
+    //______________________________________________________________________________________________
+    // DEMO DATA
+    //______________________________________________________________________________________________
     //[DEMO] Pull data from csv, it works good enough don't touch it (óᴗò);
     private void loadDataFromCSV() {
         try {
@@ -132,6 +162,7 @@ public class HomeFragment extends Fragment {
             Toast.makeText(getContext(), "Error loading data", Toast.LENGTH_SHORT).show();
             loadMockData();
         }
+        filteredItems.addAll(allItems);
     }
     //[DEMO] Format data from csv, also leave as is please
     private ListingItem parseCSVLine(String line) {
@@ -212,6 +243,13 @@ public class HomeFragment extends Fragment {
         loadPage(currentPage);
     }
 
+
+
+
+
+    //______________________________________________________________________________________________
+    // PAGE LAYOUT
+    //______________________________________________________________________________________________
     //Page handling
     private void changePage(int direction) {
         int newPage = currentPage + direction;
@@ -222,13 +260,12 @@ public class HomeFragment extends Fragment {
     }
     private void loadPage(int pageNumber) {
         int start = (pageNumber - 1) * itemsPerPage;
-        int end = Math.min(start + itemsPerPage, allItems.size());
-        List<ListingItem> pageItems = allItems.subList(start, end);
+        int end = Math.min(start + itemsPerPage, filteredItems.size()); // Use filteredItems
+        List<ListingItem> pageItems = filteredItems.subList(start, end);
 
         adapter.updateData(pageItems);
         updatePageButtons();
 
-        //Hides prev and next buttons for first and last page respectively
         buttonPrev.setVisibility(currentPage > 1 ? View.VISIBLE : View.INVISIBLE);
         buttonNext.setVisibility(currentPage < totalPages ? View.VISIBLE : View.INVISIBLE);
     }
@@ -286,6 +323,18 @@ public class HomeFragment extends Fragment {
         }
     }
 
+
+
+
+
+
+
+
+
+
+    //______________________________________________________________________________________________
+    // LISTING HANDLING
+    //______________________________________________________________________________________________
     //[WIP] Detailed Listing on click
     private void onItemClick(ListingItem item) {
         // New detail activity page
