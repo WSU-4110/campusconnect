@@ -1,5 +1,6 @@
 package com.example.campusconnect12.ui.messages;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,6 +13,8 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.campusconnect12.ChatActivity;
 import com.example.campusconnect12.R;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,8 +38,10 @@ public class MessagesFragment extends Fragment {
         chats.add(new ChatPreview("Carol White", "You: Thanks!", "2 days ago", R.drawable.demo_image_3, false));
 
         MessageAdapter adapter = new MessageAdapter(chats, chat -> {
-            Toast.makeText(getContext(), "Opening chat with " + chat.name, Toast.LENGTH_SHORT).show();
-            // TODO: Open chat activity
+            Intent intent = new Intent(getActivity(), ChatActivity.class);
+            intent.putExtra("chat_name", chat.name);
+            intent.putExtra("profile_pic", chat.profilePic);
+            startActivity(intent);
         });
         recyclerView.setAdapter(adapter);
 

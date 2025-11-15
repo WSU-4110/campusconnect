@@ -1,5 +1,6 @@
 //MAIN LISTING PAGE
 package com.example.campusconnect12.ui.home;
+import com.example.campusconnect12.CreateListingActivity;
 import com.example.campusconnect12.RecyclerViewItemDecoration;
 
 import android.content.Intent;
@@ -54,6 +55,10 @@ public class HomeFragment extends Fragment {
         setupViews(root);
         setupAdapter();
         loadDataFromCSV(); //[DEMO] DATA
+        root.findViewById(R.id.fab_add_listing).setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), CreateListingActivity.class);
+            startActivity(intent);
+        });
         return root;
     }
 
@@ -154,7 +159,10 @@ public class HomeFragment extends Fragment {
             reader.close();
             inputStream.close();
 
-            totalPages = (int) Math.ceil((double) allItems.size() / itemsPerPage);
+            // ADD THIS LINE - Initialize filtered items
+            filteredItems.addAll(allItems);
+
+            totalPages = (int) Math.ceil((double) filteredItems.size() / itemsPerPage);
             loadPage(currentPage);
 
         } catch (IOException e) {
@@ -162,7 +170,6 @@ public class HomeFragment extends Fragment {
             Toast.makeText(getContext(), "Error loading data", Toast.LENGTH_SHORT).show();
             loadMockData();
         }
-        filteredItems.addAll(allItems);
     }
     //[DEMO] Format data from csv, also leave as is please
     private ListingItem parseCSVLine(String line) {
@@ -239,7 +246,10 @@ public class HomeFragment extends Fragment {
                 "demo_image_0.png,demo_image_1.png"
         ));
 
-        totalPages = (int) Math.ceil((double) allItems.size() / itemsPerPage);
+        // ADD THIS LINE
+        filteredItems.addAll(allItems);
+
+        totalPages = (int) Math.ceil((double) filteredItems.size() / itemsPerPage);
         loadPage(currentPage);
     }
 

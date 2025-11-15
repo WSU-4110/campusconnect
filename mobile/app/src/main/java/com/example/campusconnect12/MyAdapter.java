@@ -1,5 +1,6 @@
 package com.example.campusconnect12;
 
+import android.content.Intent;
 import android.text.Layout;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -40,6 +41,7 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.ViewHolder> {
         ImageView imageViewItem;
         TextView textViewTitle, textViewPrice, textViewDescription;
         ImageButton favButton;
+        ImageButton editButton;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -48,6 +50,7 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.ViewHolder> {
             textViewPrice = itemView.findViewById(R.id.textViewPrice);
             textViewDescription = itemView.findViewById(R.id.textViewDescription); // May be null
             favButton = itemView.findViewById(R.id.buttonFavorite);
+            editButton = itemView.findViewById(R.id.buttonEdit);
         }
     }
 
@@ -90,6 +93,15 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.ViewHolder> {
             });
         }
 
+        // Only set edit button if it exists (for profile layout)
+        if (holder.editButton != null) {
+            holder.editButton.setOnClickListener(v -> {
+                Intent intent = new Intent(holder.itemView.getContext(), com.example.campusconnect12.EditListingActivity.class);
+                intent.putExtra("listing_item", item);
+                holder.itemView.getContext().startActivity(intent);
+            });
+        }
+
         holder.itemView.setOnClickListener(v -> {
             itemClickListener.onItemClick(item);
         });
@@ -99,23 +111,11 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.ViewHolder> {
             holder.favButton.setSelected(item.isFavorite());
 
             holder.favButton.setOnClickListener(v -> {
-                if (item.isFavorite()) {
-                    new androidx.appcompat.app.AlertDialog.Builder(holder.itemView.getContext())
-                            .setTitle("Remove from Favorites")
-                            .setMessage("Are you sure you want to remove this from favorites?")
-                            .setPositiveButton("Yes", (dialog, which) -> {
-                                item.setFavorite(false);
-                                holder.favButton.setSelected(false);
-                                dataList.remove(position);
-                                notifyItemRemoved(position);
-                                notifyItemRangeChanged(position, dataList.size());
-                            })
-                            .setNegativeButton("Cancel", null)
-                            .show();
-                } else {
-                    item.setFavorite(true);
-                    holder.favButton.setSelected(true);
-                }
+                // Simple toggle - no popup, no deletion
+                boolean newState = !item.isFavorite();
+                item.setFavorite(newState);
+                holder.favButton.setSelected(newState);
+                // TODO: Tell backend to update favorite status
             });
         }
     }

@@ -1,10 +1,13 @@
 package com.example.campusconnect12.ui.notifications;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -28,9 +31,9 @@ public class NotificationsFragment extends Fragment {
 
         // Fake notifications
         List<NotificationItem> notifications = new ArrayList<>();
-        notifications.add(new NotificationItem("New message from Alice", "2 hours ago"));
-        notifications.add(new NotificationItem("Your listing 'Bike' has a new favorite", "5 hours ago"));
-        notifications.add(new NotificationItem("Bob commented on your listing", "1 day ago"));
+        notifications.add(new NotificationItem("New message from Alice", "2 hours ago", true));
+        notifications.add(new NotificationItem("Your listing 'Bike' has a new favorite", "5 hours ago", true));
+        notifications.add(new NotificationItem("Bob commented on your listing", "1 day ago", false));
 
         NotificationAdapter adapter = new NotificationAdapter(notifications);
         recyclerView.setAdapter(adapter);
@@ -42,10 +45,12 @@ public class NotificationsFragment extends Fragment {
     static class NotificationItem {
         String message;
         String time;
+        boolean unread;
 
-        NotificationItem(String message, String time) {
+        NotificationItem(String message, String time, boolean unread) {
             this.message = message;
             this.time = time;
+            this.unread = unread;
         }
     }
 
@@ -80,6 +85,32 @@ public class NotificationsFragment extends Fragment {
             NotificationItem item = items.get(position);
             holder.message.setText(item.message);
             holder.time.setText(item.time);
+
+            // Highlight if unread
+            if (item.unread) {
+                holder.itemView.setBackgroundColor(0xFFE3F2FD);
+                holder.message.setTypeface(null, android.graphics.Typeface.BOLD);
+            } else {
+                holder.itemView.setBackgroundColor(0xFFFFFFFF);
+                holder.message.setTypeface(null, android.graphics.Typeface.NORMAL);
+            }
+
+            // Click to mark as read and redirect
+            holder.itemView.setOnClickListener(v -> {
+                item.unread = false;
+                notifyItemChanged(position);
+
+                // Redirect based on notification type
+                Context context = holder.itemView.getContext();
+                if (item.message.contains("message")) {
+                    // Go to messages
+                    // Can't navigate to fragment from here easily, just show toast
+                    Toast.makeText(context, "Opening messages...", Toast.LENGTH_SHORT).show();
+                } else if (item.message.contains("listing")) {
+                    // Go to profile or listing detail
+                    Toast.makeText(context, "Opening listing...", Toast.LENGTH_SHORT).show();
+                }
+            });
         }
 
         @Override

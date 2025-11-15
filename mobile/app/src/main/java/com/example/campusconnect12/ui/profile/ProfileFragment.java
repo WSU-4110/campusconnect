@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -15,6 +16,8 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.campusconnect12.EditListingActivity;
 import com.example.campusconnect12.ListingDetailActivity;
 import com.example.campusconnect12.ListingItem;
 import com.example.campusconnect12.LoginActivity;
@@ -49,6 +52,13 @@ public class ProfileFragment extends Fragment {
 
         // Settings button click
         settingsButton.setOnClickListener(v -> showSettingsDialog());
+
+        // New post button
+        Button addListingButton = view.findViewById(R.id.button_add_listing);
+        addListingButton.setOnClickListener(v -> {
+            Toast.makeText(getContext(), "Create listing screen coming soon", Toast.LENGTH_SHORT).show();
+            // TODO: Open CreateListingActivity
+        });
 
         // RecyclerView setup
         recyclerView = view.findViewById(R.id.listings_recycler);
@@ -96,8 +106,9 @@ public class ProfileFragment extends Fragment {
                 .setItems(new String[]{"Edit", "Delete"}, (dialog, which) -> {
                     if (which == 0) {
                         // Edit
-                        Toast.makeText(getContext(), "Edit coming soon", Toast.LENGTH_SHORT).show();
-                        // TODO: Open edit screen
+                        Intent intent = new Intent(getActivity(), EditListingActivity.class);
+                        intent.putExtra("listing_item", item);
+                        startActivity(intent);
                     } else {
                         // Delete
                         showDeleteConfirmation(item);
@@ -111,8 +122,12 @@ public class ProfileFragment extends Fragment {
                 .setTitle("Delete Listing")
                 .setMessage("Are you sure you want to delete \"" + item.getTitle() + "\"?")
                 .setPositiveButton("Delete", (dialog, which) -> {
-                    userListings.remove(item);
-                    adapter.notifyDataSetChanged();
+                    int position = userListings.indexOf(item);
+                    if (position != -1) {
+                        userListings.remove(position);
+                        adapter.notifyItemRemoved(position);
+                        adapter.notifyItemRangeChanged(position, userListings.size());
+                    }
                     Toast.makeText(getContext(), "Deleted", Toast.LENGTH_SHORT).show();
                     // TODO: Delete from backend
                 })

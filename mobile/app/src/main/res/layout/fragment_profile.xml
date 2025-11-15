@@ -64,15 +64,30 @@
 
     </LinearLayout>
 
-    <!-- My Listings Title -->
-    <TextView
+    <!-- My Listings Title with Add Button -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="My Listings"
-        android:textSize="18sp"
-        android:textStyle="bold"
+        android:orientation="horizontal"
         android:padding="16dp"
-        android:textColor="@color/black" />
+        android:gravity="center_vertical">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="My Listings"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@color/black" />
+
+        <Button
+            android:id="@+id/button_add_listing"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="+ New"
+            android:textSize="14sp" />
+    </LinearLayout>
 
     <!-- Listings RecyclerView -->
     <androidx.recyclerview.widget.RecyclerView

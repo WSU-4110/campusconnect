@@ -45,6 +45,9 @@ public class MainActivity extends AppCompatActivity {
                 .setOpenableLayout(drawer)
                 .build();
         NavigationUI.setupActionBarWithNavController(this, navController, mAppBarConfiguration);
+        navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            invalidateOptionsMenu(); // Refresh menu when page changes
+        });
 
         // Handle navigation item clicks manually
         navigationView.findViewById(R.id.nav_home).setOnClickListener(v -> {
@@ -113,11 +116,11 @@ public class MainActivity extends AppCompatActivity {
         return NavigationUI.navigateUp(navController, mAppBarConfiguration)
                 || super.onSupportNavigateUp();
     }
+
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.main, menu);
 
-        // Setup search
         MenuItem searchItem = menu.findItem(R.id.action_search);
         if (searchItem != null) {
             androidx.appcompat.widget.SearchView searchView =
@@ -143,6 +146,24 @@ public class MainActivity extends AppCompatActivity {
         }
 
         return true;
+    }
+
+    @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        MenuItem searchItem = menu.findItem(R.id.action_search);
+
+        if (searchItem != null) {
+            // Only show search on home fragment
+            Fragment navHostFragment = getSupportFragmentManager().findFragmentById(R.id.nav_host_fragment_content_main);
+            if (navHostFragment != null) {
+                List<Fragment> fragments = navHostFragment.getChildFragmentManager().getFragments();
+                boolean isHomeFragment = !fragments.isEmpty() &&
+                        fragments.get(0) instanceof com.example.campusconnect12.ui.home.HomeFragment;
+                searchItem.setVisible(isHomeFragment);
+            }
+        }
+
+        return super.onPrepareOptionsMenu(menu);
     }
 
     private void searchInHomeFragment(String query) {

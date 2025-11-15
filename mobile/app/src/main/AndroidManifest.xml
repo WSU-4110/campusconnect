@@ -52,6 +52,24 @@
         <activity
             android:name=".FullscreenImageActivity"
             android:exported="false" />
+
+        <!-- Create Listing -->
+        <activity
+            android:name=".CreateListingActivity"
+            android:parentActivityName=".MainActivity"
+            android:exported="false" />
+
+        <!-- Edit Listing -->
+        <activity
+            android:name=".EditListingActivity"
+            android:parentActivityName=".MainActivity"
+            android:exported="false" />
+
+        <!-- Chat Details -->
+        <activity
+            android:name=".ChatActivity"
+            android:parentActivityName=".MainActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

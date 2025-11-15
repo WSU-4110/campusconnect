@@ -13,7 +13,6 @@
         android:orientation="horizontal"
         android:padding="12dp">
 
-        <!-- Small thumbnail image -->
         <ImageView
             android:id="@+id/imageViewItem"
             android:layout_width="80dp"
@@ -58,6 +57,15 @@
                 android:ellipsize="end"
                 android:layout_marginTop="4dp" />
         </LinearLayout>
+
+        <!-- Edit button -->
+        <ImageButton
+            android:id="@+id/buttonEdit"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@android:drawable/ic_menu_edit"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Edit" />
 
     </LinearLayout>
 </androidx.cardview.widget.CardView>
