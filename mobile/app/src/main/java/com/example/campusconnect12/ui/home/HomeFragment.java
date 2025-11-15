@@ -96,7 +96,7 @@ public class HomeFragment extends Fragment {
     }
 
     private void setupAdapter() {
-        adapter = new MyAdapter(new ArrayList<>(), this::onItemClick);
+        adapter = new MyAdapter(new ArrayList<>(), this::onItemClick, R.layout.item_listings_main_listings);
         recyclerView.setAdapter(adapter);
     }
 

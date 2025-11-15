@@ -38,11 +38,10 @@ public class FavFragment extends Fragment {
         loadFavorites();
 
         adapter = new MyAdapter(favoriteItems, item -> {
-            // Click to open detail page
             Intent intent = new Intent(getActivity(), ListingDetailActivity.class);
             intent.putExtra("listing_item", item);
             startActivity(intent);
-        });
+        }, R.layout.item_listings_fav);
 
         recyclerView.setAdapter(adapter);
 

@@ -1,226 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/textProfile"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:background="@color/bg_white">
 
-    <!-- User Info section -->
+    <!-- Profile Header -->
     <LinearLayout
-        android:id="@+id/profile_user_info_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:layout_marginBottom="32dp">
+        android:padding="16dp"
+        android:gravity="center_vertical"
+        android:background="@color/light_blue">
 
-        <!-- Profile Pic -->
+        <!-- Profile Picture -->
         <ImageView
-            android:id="@+id/profile_user_profile_picture"
+            android:id="@+id/profile_image"
             android:layout_width="80dp"
             android:layout_height="80dp"
-            android:src="@drawable/ic_profile_placeholder_pfp"
-            android:layout_marginEnd="16dp" />
+            android:src="@drawable/demo_image_0"
+            android:scaleType="centerCrop"
+            android:background="@drawable/circle_background"
+            android:clipToOutline="true"
+            android:contentDescription="Profile Picture" />
 
-        <!-- User Text section -->
+        <!-- Name and Email -->
         <LinearLayout
-            android:id="@+id/user_text"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:gravity="center_vertical">
+            android:layout_marginStart="16dp">
 
-            <!-- Display Name -->
             <TextView
-                android:id="@+id/user_display_name"
+                android:id="@+id/profile_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="John Doe"
-                android:textSize="24sp"
-                android:textStyle="bold" />
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:textColor="@color/white" />
 
-            <!-- Username -->
             <TextView
-                android:id="@+id/username"
+                android:id="@+id/profile_email"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="funnyUserName"
-                android:textSize="16sp"
-                android:textColor="#666" />
+                android:text="john.doe@example.com"
+                android:textSize="14sp"
+                android:textColor="@color/white" />
+
         </LinearLayout>
+
+        <!-- Settings Button -->
+        <ImageButton
+            android:id="@+id/settings_button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@android:drawable/ic_menu_manage"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Settings" />
+
     </LinearLayout>
 
-    <!-- WIP icon buttons are temp swap with better icons later -->
-    <!-- Page Buttons section -->
-    <LinearLayout
-        android:id="@+id/profile_nav_buttons"
+    <!-- My Listings Title -->
+    <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:text="My Listings"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:padding="16dp"
+        android:textColor="@color/black" />
 
-        <!-- My Listings -->
-        <LinearLayout
-            android:id="@+id/listings_button_container"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="16dp"
-            android:background="?android:attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true">
-
-            <!-- listings_icon -->
-            <ImageView
-                android:id="@+id/profile_listings_icon"
-                android:layout_width="@dimen/profile_icon_width"
-                android:layout_height="@dimen/profile_icon_height"
-                android:src="@drawable/ic_profile_listings"
-                android:layout_marginEnd="16dp" />
-
-            <!-- listings_text -->
-            <TextView
-                android:id="@+id/listings_text"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="My Listings"
-                android:textSize="18sp"
-                android:gravity="center_vertical" />
-        </LinearLayout>
-
-        <!-- Favorites -->
-        <LinearLayout
-            android:id="@+id/fav_button_container"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="16dp"
-            android:background="?android:attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true">
-
-            <!-- NOTE it uses an existing icon-->
-            <!-- Fav Icon -->
-            <ImageView
-                android:id="@+id/profile_fav_icon"
-                android:layout_width="@dimen/profile_icon_width"
-                android:layout_height="@dimen/profile_icon_height"
-                android:src="@drawable/ic_star_outline_black"
-                android:layout_marginEnd="16dp" />
-
-            <!-- Fav Text -->
-            <TextView
-                android:id="@+id/fav_text"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Favorites"
-                android:textSize="18sp"
-                android:gravity="center_vertical" />
-        </LinearLayout>
-
-        <!-- Messages -->
-        <LinearLayout
-            android:id="@+id/messages_button_container"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="16dp"
-            android:background="?android:attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true">
-
-            <!-- Messages Icon -->
-            <ImageView
-                android:id="@+id/profile_messages_icon"
-                android:layout_width="@dimen/profile_icon_width"
-                android:layout_height="@dimen/profile_icon_height"
-                android:src="@drawable/ic_profile_messages"
-                android:layout_marginEnd="16dp" />
-
-            <!-- Messages Text -->
-            <TextView
-                android:id="@+id/settings_text"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Messages"
-                android:textSize="18sp"
-                android:gravity="center_vertical" />
-        </LinearLayout>
-
-        <!-- Manage Profile -->
-        <!-- NOTE (Change pfp, username, display name, sign out, delete account) -->
-        <LinearLayout
-            android:id="@+id/manage_profile_button_container"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="16dp"
-            android:background="?android:attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true">
-
-            <!-- Manage Profile Icon -->
-            <ImageView
-                android:id="@+id/profile_manage_profile_icon"
-                android:layout_width="@dimen/profile_icon_width"
-                android:layout_height="@dimen/profile_icon_height"
-                android:src="@drawable/ic_profile_manage_profile"
-                android:layout_marginEnd="16dp" />
-
-            <!-- Manage Profile Text -->
-            <TextView
-                android:id="@+id/manage_profile_text"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Manage Profile"
-                android:textSize="18sp"
-                android:gravity="center_vertical" />
-        </LinearLayout>
-
-        <!-- Notifications -->
-        <LinearLayout
-            android:id="@+id/notifications_button_container"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="16dp"
-            android:background="?android:attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true">
-
-            <!-- Notifications Icon -->
-            <ImageView
-                android:id="@+id/profile_notifications_icon"
-                android:layout_width="@dimen/profile_icon_width"
-                android:layout_height="@dimen/profile_icon_height"
-                android:src="@drawable/ic_profile_notifications"
-                android:layout_marginEnd="16dp" />
-
-            <!-- Notifications Text -->
-            <TextView
-                android:id="@+id/notifications_text"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Notifications"
-                android:textSize="18sp"
-                android:gravity="center_vertical" />
-        </LinearLayout>
-
-
-
-    </LinearLayout>
-
-    <!-- "Subtitles" to bulk out page, change button order
-             - My Listings (view, edit, and create listings)
-             - Favorites (view liked posted)
-             - Messages (messages with other users)
-             - Manage Profile (edit, sign out, delete profile)
-             - Notifications (view profile notifications)
-        -->
+    <!-- Listings RecyclerView -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/listings_recycler"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="8dp" />
 
 </LinearLayout>
