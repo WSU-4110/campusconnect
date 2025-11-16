@@ -5,6 +5,7 @@ import com.example.campusconnect12.CreateListingActivity;
 import com.example.campusconnect12.ListingsResponse;
 import com.example.campusconnect12.RecyclerViewItemDecoration;
 
+import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -64,7 +65,7 @@ public class HomeFragment extends Fragment {
         loadDataFromAPI();
         root.findViewById(R.id.fab_add_listing).setOnClickListener(v -> {
             Intent intent = new Intent(getActivity(), CreateListingActivity.class);
-            startActivity(intent);
+            startActivityForResult(intent, 100); // Use request code
         });
         return root;
     }
@@ -139,14 +140,15 @@ public class HomeFragment extends Fragment {
 
 
 
-    //______________________________________________________________________________________________
+    //----------------------------------------------------------------------------------------------
     // DEMO DATA
-    //______________________________________________________________________________________________
+    //----------------------------------------------------------------------------------------------
     //[DEMO] Pull data from csv, it works good enough don't touch it (óᴗò);
     private void loadDataFromAPI() {
-        // 192.168.1.99 for wifi
-        // 192.168.137.1 for hotspot
-        String baseUrl = "http://192.168.1.99:8080/api/";
+        boolean useHotspot = false; // IP ADDRESS FLAG
+        String baseUrl = useHotspot
+                ? "http://192.168.137.1:8080/api/"
+                : "http://192.168.1.99:8080/api/";
 
         Retrofit retrofit = new Retrofit.Builder()
                 .baseUrl(baseUrl)
@@ -266,9 +268,9 @@ public class HomeFragment extends Fragment {
 
 
 
-    //______________________________________________________________________________________________
+    //----------------------------------------------------------------------------------------------
     // PAGE LAYOUT
-    //______________________________________________________________________________________________
+    //----------------------------------------------------------------------------------------------
     //Page handling
     private void changePage(int direction) {
         int newPage = currentPage + direction;
@@ -351,9 +353,9 @@ public class HomeFragment extends Fragment {
 
 
 
-    //______________________________________________________________________________________________
+    //----------------------------------------------------------------------------------------------
     // LISTING HANDLING
-    //______________________________________________________________________________________________
+    //----------------------------------------------------------------------------------------------
     //[WIP] Detailed Listing on click
     private void onItemClick(ListingItem item) {
         // New detail activity page
@@ -402,5 +404,13 @@ public class HomeFragment extends Fragment {
 
         builder.setNegativeButton("Cancel", null);
         builder.show();
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 100 && resultCode == Activity.RESULT_OK) {
+            loadDataFromAPI(); // Refresh listings
+        }
     }
 }

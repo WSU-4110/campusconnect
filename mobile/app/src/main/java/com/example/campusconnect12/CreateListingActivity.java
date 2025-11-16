@@ -6,6 +6,12 @@ import android.widget.EditText;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+
 public class CreateListingActivity extends AppCompatActivity {
 
     @Override
@@ -33,9 +39,49 @@ public class CreateListingActivity extends AppCompatActivity {
                 return;
             }
 
-            // TODO: Send to backend
-            Toast.makeText(this, "Listing created (WIP)", Toast.LENGTH_SHORT).show();
-            finish();
+            // Create listing via API
+            createListing(title, desc, price, "Main Campus");
+        });
+    }
+
+    private void createListing(String title, String description, String price, String location) {
+        boolean useHotspot = false; // IP ADDRESS FLAG
+        String baseUrl = useHotspot
+                ? "http://192.168.137.1:8080/api/"
+                : "http://192.168.1.99:8080/api/";
+
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl(baseUrl)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build();
+
+        ApiService api = retrofit.create(ApiService.class);
+        CreateListingRequest request = new CreateListingRequest(title, description, price, location);
+
+        api.createListing(request).enqueue(new Callback<CreateListingResponse>() {
+            @Override
+            public void onResponse(Call<CreateListingResponse> call, Response<CreateListingResponse> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().success) {
+                    Toast.makeText(CreateListingActivity.this,
+                            "Listing created! ID: " + response.body().listing_id,
+                            Toast.LENGTH_LONG).show();
+
+                    // Tell HomeFragment to refresh
+                    setResult(RESULT_OK);
+                    finish();
+                } else {
+                    Toast.makeText(CreateListingActivity.this,
+                            "Failed to create listing",
+                            Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<CreateListingResponse> call, Throwable t) {
+                Toast.makeText(CreateListingActivity.this,
+                        "Connection error: " + t.getMessage(),
+                        Toast.LENGTH_LONG).show();
+            }
         });
     }
 
