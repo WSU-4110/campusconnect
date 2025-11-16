@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import ProfileMenu from "./ProfileMenu";
+import logo from "../assets/cclogo.jpg";
 
 export default function Navbar() {
   const location = useLocation();
@@ -24,18 +25,45 @@ export default function Navbar() {
       }}
     >
       {/* Left side - Brand */}
-      <Link
-        to="/"
-        style={{
-          textDecoration: "none",
-          color: "#111827",
-          fontWeight: "700",
-          fontSize: "22px",
-          fontFamily: "Inter, system-ui, sans-serif",
-        }}
-      >
-        CampusConnect
-      </Link>
+      <div
+  style={{
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    cursor: "pointer",
+  }}
+>
+  <Link
+    to="/"
+    style={{
+      display: "flex",
+      alignItems: "center",
+      textDecoration: "none",
+      color: "#111827",
+    }}
+  >
+    <img
+      src={logo}
+      alt="CampusConnect Logo"
+      style={{
+        width: "48px", // make it larger
+        height: "48px",
+        borderRadius: "8px",
+        objectFit: "cover",
+      }}
+    />
+    <span
+      style={{
+        marginLeft: "10px",
+        fontWeight: "700",
+        fontSize: "22px",
+        fontFamily: "Inter, system-ui, sans-serif",
+      }}
+    >
+      CampusConnect
+    </span>
+  </Link>
+</div>
 
       {/* Right side - Actions */}
       <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
@@ -72,23 +100,6 @@ export default function Navbar() {
           onMouseOut={(e) => (e.target.style.backgroundColor = "#16a34a")}
         >
           + Create Listing
-        </Link>
-        <Link
-          to="/manage"
-          style={{
-            backgroundColor: "#2563eb",
-            color: "white",
-            padding: "10px 18px",
-            borderRadius: "8px",
-            textDecoration: "none",
-            fontWeight: "600",
-            fontSize: "14px",
-            transition: "background-color 0.2s ease",
-          }}
-          onMouseOver={(e) => (e.target.style.backgroundColor = "#1d4ed8")}
-          onMouseOut={(e) => (e.target.style.backgroundColor = "#2563eb")}
-        >
-          Manage Listings
         </Link>
         <ProfileMenu />
       </div>

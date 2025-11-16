@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export default function Listings() {
+  const { user } = useAuth();
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -14,16 +16,22 @@ export default function Listings() {
         return res.json();
       })
       .then((data) => {
-        // Handle different response formats
-        const listingsArray = (data.success && data.data) ? data.data : (Array.isArray(data) ? data : (data.data || []));
-        setListings(listingsArray);
+        // filter out listings without image_url
+        const filtered = (data.data || data || []).filter(
+          (item) => {
+            const hasImage = item.image_url && item.image_url.trim() !== "";
+            const isNotCurrentUser = !user || item.user_id !== user.uid;
+            return hasImage && isNotCurrentUser;
+          }
+        );
+        setListings(filtered);
         setLoading(false);
       })
       .catch((err) => {
         console.error("Error fetching listings:", err);
         setLoading(false);
       });
-  }, []);
+  }, [user]);
 
   if (loading) return <h2 style={loadingText}>Loading listings...</h2>;
 

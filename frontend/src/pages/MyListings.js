@@ -41,24 +41,33 @@ export default function MyListings() {
     );
 
   return (
-    <div style={gridContainer}>
-      {listings.map((item) => (
-        <Link to={`/listing/${item.id}`} key={item.id} style={card}>
-          <img
-            src={item.image_url}
-            alt={item.title}
-            style={image}
-            onError={(e) => (e.target.style.display = "none")}
-          />
-          <div style={cardContent}>
-            <h3 style={title}>{item.title}</h3>
-            <p style={price}>
-              {parseFloat(item.price) === 0 ? "Free" : `$${item.price}`}
-            </p>
-            <p style={desc}>{item.description}</p>
+    <div style={pageContainer}>
+      <div style={headerBar}>
+        <h2 style={headerTitle}>My Listings</h2>
+        <span style={listingCount}>{listings.length} {listings.length === 1 ? 'listing' : 'listings'}</span>
+      </div>
+
+      <div style={gridContainer}>
+        {listings.map((item) => (
+          <div key={item.id} style={cardWrapper}>
+            <Link to={`/listing/${item.id}`} style={card}>
+              <img
+                src={item.image_url}
+                alt={item.title}
+                style={image}
+                onError={(e) => (e.target.style.display = "none")}
+              />
+              <div style={cardContent}>
+                <h3 style={title}>{item.title}</h3>
+                <p style={price}>
+                  {parseFloat(item.price) === 0 ? "Free" : `$${item.price}`}
+                </p>
+                <p style={desc}>{item.description}</p>
+              </div>
+            </Link>
           </div>
-        </Link>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
@@ -68,6 +77,34 @@ const gridContainer = {
   gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
   gap: "24px",
   padding: "40px",
+};
+
+const pageContainer = {
+  padding: "40px",
+};
+
+const headerBar = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  marginBottom: "24px",
+};
+
+const headerTitle = {
+  fontSize: "24px",
+  fontWeight: "700",
+  margin: 0,
+  color: "#111827",
+};
+
+const listingCount = {
+  fontSize: "16px",
+  color: "#6b7280",
+};
+
+const cardWrapper = {
+  display: "flex",
+  flexDirection: "column",
 };
 
 const card = {
@@ -80,6 +117,7 @@ const card = {
   color: "inherit",
   overflow: "hidden",
   transition: "transform 0.2s ease, box-shadow 0.2s ease",
+  flex: 1,
 };
 
 const image = {

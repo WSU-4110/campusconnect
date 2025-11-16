@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { ref, deleteObject } from "firebase/storage";
+import { storage } from "../firebase";
 
 export default function ListingDetail() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [listing, setListing] = useState(null);
 
   useEffect(() => {
@@ -29,6 +31,51 @@ export default function ListingDetail() {
       });
   }, [id]);
 
+  const handleDelete = async () => {
+    if (!window.confirm("Are you sure you want to delete this listing?")) {
+      return;
+    }
+
+    try {
+      if (listing.image_url) {
+        try { // Delete image from firebase
+          const imageUrl = listing.image_url;
+          const baseUrl = "https://firebasestorage.googleapis.com/v0/b/";
+          
+          if (imageUrl.startsWith(baseUrl)) {
+            const pathStart = imageUrl.indexOf("/o/") + 3;
+            const pathEnd = imageUrl.indexOf("?");
+            const filePath = decodeURIComponent(imageUrl.substring(pathStart, pathEnd));
+            
+            const imageRef = ref(storage, filePath);
+            await deleteObject(imageRef);
+            console.log("Image deleted from Firebase Storage");
+          }
+        } catch (imgError) {
+          console.warn("Failed to delete image from storage:", imgError);
+        }
+      }
+
+      const response = await fetch("http://localhost:8080/api/delete_listing.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: parseInt(id) }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        alert("Listing deleted successfully!");
+        navigate("/my-listings");
+      } else {
+        alert("Failed to delete listing: " + (data.error || "Unknown error"));
+      }
+    } catch (error) {
+      console.error("Delete error:", error);
+      alert("Error deleting listing. Please try again.");
+    }
+  };
+
   if (!listing)
     return (
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "80vh", fontSize: "1.2rem", color: "#555" }}>
@@ -51,6 +98,8 @@ export default function ListingDetail() {
         {listing.error}
       </div>
     );
+
+  const isOwner = user && listing.user_id && user.uid === listing.user_id;
 
   return (
     <div style={{ maxWidth: 1100, margin: "40px auto", padding: "0 20px" }}>
@@ -110,11 +159,109 @@ export default function ListingDetail() {
               </div>
             </div>
 
-            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-              {user && user.uid !== listing.user_id && (
+            <div style={{ display: "flex", gap: 12 }}>
+
+              <Link
+                to={isOwner ? "/my-listings" : "/"}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "12px 28px",
+                  backgroundColor: "#3b82f6",
+                  color: "#fff",
+                  borderRadius: 10,
+                  textDecoration: "none",
+                  fontWeight: "600",
+                  fontSize: "1rem",
+                  boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)",
+                  transition: "all 0.3s ease",
+                  width: "fit-content"
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.backgroundColor = "#2563eb";
+                  e.currentTarget.style.transform = "translateY(-2px)";
+                  e.currentTarget.style.boxShadow = "0 6px 16px rgba(59, 130, 246, 0.4)";
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.backgroundColor = "#3b82f6";
+                  e.currentTarget.style.transform = "translateY(0)";
+                  e.currentTarget.style.boxShadow = "0 4px 12px rgba(59, 130, 246, 0.3)";
+                }}
+              >
+                <span>←</span> {isOwner ? "Back to My Listings" : "Back to Listings"}
+              </Link>
+
+              {isOwner && (
+                <>
+                <Link
+                  to={`/edit/${id}`}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "12px 28px",
+                    backgroundColor: "#f59e0b",
+                    color: "#fff",
+                    borderRadius: 10,
+                    textDecoration: "none",
+                    fontWeight: "600",
+                    fontSize: "1rem",
+                    boxShadow: "0 4px 12px rgba(245, 158, 11, 0.3)",
+                    transition: "all 0.3s ease",
+                    width: "fit-content"
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.backgroundColor = "#d97706";
+                    e.currentTarget.style.transform = "translateY(-2px)";
+                    e.currentTarget.style.boxShadow = "0 6px 16px rgba(245, 158, 11, 0.4)";
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.backgroundColor = "#f59e0b";
+                    e.currentTarget.style.transform = "translateY(0)";
+                    e.currentTarget.style.boxShadow = "0 4px 12px rgba(245, 158, 11, 0.3)";
+                  }}
+                >
+                  Edit Listing
+                </Link>
+
+                <button
+                    onClick={handleDelete}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: "12px 28px",
+                      backgroundColor: "#ef4444",
+                      color: "#fff",
+                      borderRadius: 10,
+                      border: "none",
+                      fontWeight: "600",
+                      fontSize: "1rem",
+                      boxShadow: "0 4px 12px rgba(239, 68, 68, 0.3)",
+                      transition: "all 0.3s ease",
+                      cursor: "pointer",
+                      width: "fit-content"
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.backgroundColor = "#dc2626";
+                      e.currentTarget.style.transform = "translateY(-2px)";
+                      e.currentTarget.style.boxShadow = "0 6px 16px rgba(239, 68, 68, 0.4)";
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.backgroundColor = "#ef4444";
+                      e.currentTarget.style.transform = "translateY(0)";
+                      e.currentTarget.style.boxShadow = "0 4px 12px rgba(239, 68, 68, 0.3)";
+                    }}
+                  >
+                    Delete Listing
+                  </button>
+                </>
+              )}
+
+              {user && !isOwner && (
                 <button
                   onClick={() => {
-                    // Navigate to messages and start a conversation
                     navigate(`/messages?listing_id=${listing.id}&seller_id=${listing.user_id}`);
                   }}
                   style={{
@@ -131,6 +278,7 @@ export default function ListingDetail() {
                     boxShadow: "0 4px 12px rgba(22, 163, 74, 0.3)",
                     transition: "all 0.3s ease",
                     cursor: "pointer",
+                    width: "fit-content"
                   }}
                   onMouseEnter={e => {
                     e.currentTarget.style.backgroundColor = "#15803d";
@@ -143,39 +291,9 @@ export default function ListingDetail() {
                     e.currentTarget.style.boxShadow = "0 4px 12px rgba(22, 163, 74, 0.3)";
                   }}
                 >
-                  💬 Message Seller
+                  Message Seller
                 </button>
               )}
-              
-              <Link
-                to="/"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  padding: "12px 28px",
-                  backgroundColor: "#3b82f6",
-                  color: "#fff",
-                  borderRadius: 10,
-                  textDecoration: "none",
-                  fontWeight: "600",
-                  fontSize: "1rem",
-                  boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)",
-                  transition: "all 0.3s ease",
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.backgroundColor = "#2563eb";
-                  e.currentTarget.style.transform = "translateY(-2px)";
-                  e.currentTarget.style.boxShadow = "0 6px 16px rgba(59, 130, 246, 0.4)";
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.backgroundColor = "#3b82f6";
-                  e.currentTarget.style.transform = "translateY(0)";
-                  e.currentTarget.style.boxShadow = "0 4px 12px rgba(59, 130, 246, 0.3)";
-                }}
-              >
-                <span>←</span> Back to Listings
-              </Link>
             </div>
           </div>
 

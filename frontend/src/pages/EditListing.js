@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
+import { storage } from "../firebase";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 export default function EditListing() {
   const { id } = useParams();
@@ -9,10 +11,13 @@ export default function EditListing() {
     description: "",
     price: "",
     campus_location: "",
+    image_url: "",
   });
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [imageFile, setImageFile] = useState(null);
 
   useEffect(() => {
     // Fetch the listing data
@@ -34,6 +39,7 @@ export default function EditListing() {
           description: data.description || "",
           price: data.price || "",
           campus_location: data.campus_location || "",
+          image_url: data.image_url || "",
         });
         setLoading(false);
       })
@@ -50,18 +56,31 @@ export default function EditListing() {
     });
   };
 
+  const handleImageChange = (e) => setImageFile(e.target.files[0]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     setError("");
 
+    const priceValue = formData.price === "" || parseFloat(formData.price) === 0 ? "0.00" : parseFloat(formData.price).toFixed(2);
+
     const submitData = {
       id: parseInt(id),
       ...formData,
-      price: formData.price === "" ? "0.00" : formData.price,
+      price: priceValue,
     };
 
     try {
+      if (imageFile) {
+        setUploading(true);
+        const storageRef = ref(storage, `listings/${Date.now()}_${imageFile.name}`);
+        await uploadBytes(storageRef, imageFile);
+        const imageUrl = await getDownloadURL(storageRef);
+        submitData.image_url = imageUrl;
+        setUploading(false);
+      }
+
       const response = await fetch("http://localhost:8080/api/update_listing.php", {
         method: "POST",
         headers: {
@@ -78,7 +97,7 @@ export default function EditListing() {
 
       if (data.success) {
         alert("Listing updated successfully!");
-        navigate("/manage");
+        navigate("/my-listings");
       } else {
         setError(data.error || "Failed to update listing");
       }
@@ -153,7 +172,7 @@ export default function EditListing() {
 
         <div>
           <label style={{ display: "block", marginBottom: "5px", fontWeight: "bold" }}>
-            Price ($) <span style={{ color: "#666", fontWeight: "normal" }}>(leave blank for free)</span>
+            Price ($) <span style={{ color: "#6b7280", fontWeight: "normal" }}>(Enter 0 or leave blank for free)</span>
           </label>
           <input
             type="number"
@@ -162,7 +181,6 @@ export default function EditListing() {
             onChange={handleChange}
             min="0"
             step="0.01"
-            placeholder="0.00 (free if blank)"
             style={{
               width: "100%",
               padding: "10px",
@@ -199,27 +217,54 @@ export default function EditListing() {
           </select>
         </div>
 
+        <div>
+          <label style={{ display: "block", marginBottom: "5px", fontWeight: "bold" }}>
+            Listing Image
+          </label>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleImageChange}
+            style={{ width: "100%", padding: "8px", fontSize: "16px" }}
+          />
+          {formData.image_url && (
+            <div style={{ marginTop: "10px" }}>
+              <img
+                src={formData.image_url}
+                alt="Current Listing"
+                style={{
+                  width: "100%",
+                  maxHeight: "250px",
+                  objectFit: "cover",
+                  borderRadius: "8px",
+                  border: "1px solid #ddd",
+                }}
+              />
+            </div>
+          )}
+        </div>
+
         <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || uploading}
             style={{
               flex: 1,
-              backgroundColor: submitting ? "#ccc" : "#28a745",
+              backgroundColor: submitting || uploading ? "#ccc" : "#28a745",
               color: "white",
               padding: "12px",
               fontSize: "16px",
               fontWeight: "bold",
               border: "none",
               borderRadius: "8px",
-              cursor: submitting ? "not-allowed" : "pointer",
+              cursor: submitting || uploading ? "not-allowed" : "pointer",
             }}
           >
-            {submitting ? "Updating..." : "Update Listing"}
+            {submitting ? "Updating..." : uploading ? "Uploading Image..." : "Update Listing"}
           </button>
 
           <Link
-            to="/manage"
+            to={`/listing/${id}`}
             style={{
               flex: 1,
               backgroundColor: "#6c757d",

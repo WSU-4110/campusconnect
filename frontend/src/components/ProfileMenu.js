@@ -37,6 +37,17 @@ export default function ProfileMenu() {
           }}
         >
           <button
+            onClick={() => navigate("/my-listings")}
+            onMouseEnter={() => setHoveredItem("my-listings")}
+            onMouseLeave={() => setHoveredItem(null)}
+            style={{
+              ...menuItem,
+              backgroundColor: hoveredItem === "my-listings" ? "#f3f4f6" : "transparent",
+            }}
+          >
+             My Listings
+          </button>
+          <button
             onClick={() => navigate("/profile")}
             onMouseEnter={() => setHoveredItem("profile")}
             onMouseLeave={() => setHoveredItem(null)}
