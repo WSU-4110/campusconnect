@@ -90,67 +90,8 @@ try {
     } else {
         // Handle GET - Retrieve messages
         
-        // Get conversations for a specific user
-        if (isset($_GET['user_id'])) {
-            $user_id = $_GET['user_id'];
-            
-            // Get all unique conversations (listing + other user combination)
-            $stmt = $conn->prepare("
-                SELECT 
-                    m.listing_id,
-                    l.title AS listing_title,
-                    CASE 
-                        WHEN m.sender_id = :user_id THEN m.receiver_id
-                        ELSE m.sender_id
-                    END AS other_user_id,
-                    CASE 
-                        WHEN m.sender_id = :user_id THEN r.name
-                        ELSE s.name
-                    END AS other_user_name,
-                    MAX(m.created_at) AS last_message_time
-                FROM messages m
-                JOIN listings l ON m.listing_id = l.id
-                JOIN users s ON m.sender_id = s.id
-                JOIN users r ON m.receiver_id = r.id
-                WHERE m.sender_id = :user_id OR m.receiver_id = :user_id
-                GROUP BY m.listing_id, 
-                         CASE WHEN m.sender_id = :user_id THEN m.receiver_id ELSE m.sender_id END,
-                         l.title,
-                         CASE WHEN m.sender_id = :user_id THEN r.name ELSE s.name END
-                ORDER BY MAX(m.created_at) DESC
-            ");
-            $stmt->bindParam(':user_id', $user_id, PDO::PARAM_STR);
-            $stmt->execute();
-            $conversations = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            
-            // Get the last message for each conversation
-            foreach ($conversations as &$conv) {
-                $stmt2 = $conn->prepare("
-                    SELECT message 
-                    FROM messages 
-                    WHERE listing_id = :listing_id
-                      AND ((sender_id = :user_id AND receiver_id = :other_user_id)
-                       OR (sender_id = :other_user_id AND receiver_id = :user_id))
-                    ORDER BY created_at DESC 
-                    LIMIT 1
-                ");
-                $stmt2->bindParam(':listing_id', $conv['listing_id'], PDO::PARAM_INT);
-                $stmt2->bindParam(':user_id', $user_id, PDO::PARAM_STR);
-                $stmt2->bindParam(':other_user_id', $conv['other_user_id'], PDO::PARAM_STR);
-                $stmt2->execute();
-                $lastMsg = $stmt2->fetch(PDO::FETCH_ASSOC);
-                $conv['last_message'] = $lastMsg ? $lastMsg['message'] : '';
-            }
-            
-            echo json_encode([
-                "success" => true,
-                "data" => $conversations,
-                "count" => count($conversations)
-            ], JSON_PRETTY_PRINT);
-            
-        } 
-        // Get messages for a specific conversation (listing + two users)
-        else if (isset($_GET['listing_id']) && isset($_GET['user_id']) && isset($_GET['other_user_id'])) {
+        // PRIORITY 1: Get messages for a specific conversation (most specific - 3 parameters)
+        if (isset($_GET['listing_id']) && isset($_GET['user_id']) && isset($_GET['other_user_id'])) {
             $listing_id = $_GET['listing_id'];
             $user_id = $_GET['user_id'];
             $other_user_id = $_GET['other_user_id'];
@@ -163,13 +104,15 @@ try {
                 JOIN users r ON m.receiver_id = r.id
                 JOIN listings l ON m.listing_id = l.id
                 WHERE m.listing_id = :listing_id
-                  AND ((m.sender_id = :user_id AND m.receiver_id = :other_user_id)
-                   OR (m.sender_id = :other_user_id AND m.receiver_id = :user_id))
+                  AND ((m.sender_id = :user_id1 AND m.receiver_id = :other_user_id1)
+                   OR (m.sender_id = :other_user_id2 AND m.receiver_id = :user_id2))
                 ORDER BY m.created_at ASC
             ");
             $stmt->bindParam(':listing_id', $listing_id, PDO::PARAM_INT);
-            $stmt->bindParam(':user_id', $user_id, PDO::PARAM_STR);
-            $stmt->bindParam(':other_user_id', $other_user_id, PDO::PARAM_STR);
+            $stmt->bindParam(':user_id1', $user_id, PDO::PARAM_STR);
+            $stmt->bindParam(':user_id2', $user_id, PDO::PARAM_STR);
+            $stmt->bindParam(':other_user_id1', $other_user_id, PDO::PARAM_STR);
+            $stmt->bindParam(':other_user_id2', $other_user_id, PDO::PARAM_STR);
             $stmt->execute();
             $messages = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
@@ -180,7 +123,71 @@ try {
             ], JSON_PRETTY_PRINT);
             
         } 
-        // Get all messages (fallback - for admin/debugging)
+        // PRIORITY 2: Get conversations for a specific user (less specific - 1 parameter)
+        else if (isset($_GET['user_id'])) {
+            $user_id = $_GET['user_id'];
+            
+            // Get all messages for this user
+            $stmt = $conn->prepare("
+                SELECT 
+                    m.listing_id,
+                    m.sender_id,
+                    m.receiver_id,
+                    m.created_at,
+                    m.message,
+                    l.title AS listing_title,
+                    s.name AS sender_name,
+                    r.name AS receiver_name
+                FROM messages m
+                JOIN listings l ON m.listing_id = l.id
+                JOIN users s ON m.sender_id = s.id
+                JOIN users r ON m.receiver_id = r.id
+                WHERE m.sender_id = :user_id1 OR m.receiver_id = :user_id2
+                ORDER BY m.created_at DESC
+            ");
+            $stmt->bindParam(':user_id1', $user_id, PDO::PARAM_STR);
+            $stmt->bindParam(':user_id2', $user_id, PDO::PARAM_STR);
+            $stmt->execute();
+            $allMessages = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            // Process messages to create unique conversations
+            $conversationsMap = [];
+            
+            foreach ($allMessages as $msg) {
+                // Determine the other user
+                $other_user_id = ($msg['sender_id'] === $user_id) ? $msg['receiver_id'] : $msg['sender_id'];
+                $other_user_name = ($msg['sender_id'] === $user_id) ? $msg['receiver_name'] : $msg['sender_name'];
+                
+                // Create unique key for this conversation
+                $conv_key = $msg['listing_id'] . '_' . $other_user_id;
+                
+                // If this conversation doesn't exist yet, or this message is newer
+                if (!isset($conversationsMap[$conv_key])) {
+                    $conversationsMap[$conv_key] = [
+                        'listing_id' => $msg['listing_id'],
+                        'listing_title' => $msg['listing_title'],
+                        'other_user_id' => $other_user_id,
+                        'other_user_name' => $other_user_name,
+                        'last_message' => $msg['message'],
+                        'last_message_time' => $msg['created_at']
+                    ];
+                }
+            }
+            
+            // Convert to array and sort by last message time
+            $conversations = array_values($conversationsMap);
+            usort($conversations, function($a, $b) {
+                return strtotime($b['last_message_time']) - strtotime($a['last_message_time']);
+            });
+            
+            echo json_encode([
+                "success" => true,
+                "data" => $conversations,
+                "count" => count($conversations)
+            ], JSON_PRETTY_PRINT);
+            
+        } 
+        // PRIORITY 3: Get all messages (fallback - for admin/debugging)
         else {
             $stmt = $conn->prepare("
                 SELECT m.id, m.listing_id, m.sender_id, m.receiver_id, m.message, m.created_at,

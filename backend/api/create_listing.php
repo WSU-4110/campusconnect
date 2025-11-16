@@ -57,8 +57,8 @@ try {
 
     // Insert new listing
     $stmt = $conn->prepare("
-        INSERT INTO listings (user_id, title, description, price, campus_location, image_url, category_id, status)
-        VALUES (:user_id, :title, :description, :price, :campus_location, :image_url, :category_id, 'active')
+        INSERT INTO listings (user_id, title, description, price, campus_location, image_url, status)
+        VALUES (:user_id, :title, :description, :price, :campus_location, :image_url, 'active')
     ");
 
     $stmt->bindParam(':user_id', $data['user_id'], PDO::PARAM_STR); // Firebase UID = string
@@ -67,7 +67,6 @@ try {
     $stmt->bindParam(':price', $data['price'], PDO::PARAM_STR);
     $stmt->bindParam(':campus_location', $data['campus_location'], PDO::PARAM_STR);
     $stmt->bindParam(':image_url', $image_url, PDO::PARAM_STR);
-    $stmt->bindParam(':category_id', $category_id, PDO::PARAM_INT);
 
     if ($stmt->execute()) {
         $listing_id = $conn->lastInsertId();
