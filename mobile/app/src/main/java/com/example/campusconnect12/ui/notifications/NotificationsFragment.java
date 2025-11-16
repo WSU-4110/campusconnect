@@ -31,9 +31,9 @@ public class NotificationsFragment extends Fragment {
 
         // Fake notifications
         List<NotificationItem> notifications = new ArrayList<>();
-        notifications.add(new NotificationItem("New message from Alice", "2 hours ago", true));
-        notifications.add(new NotificationItem("Your listing 'Bike' has a new favorite", "5 hours ago", true));
-        notifications.add(new NotificationItem("Bob commented on your listing", "1 day ago", false));
+        notifications.add(new NotificationItem("These are also not connect to anything", "2 hours ago", true));
+        notifications.add(new NotificationItem("But yeah heres some more text", "5 hours ago", true));
+        notifications.add(new NotificationItem("Even more text! Wow! Someone liked your post!", "1 day ago", false));
 
         NotificationAdapter adapter = new NotificationAdapter(notifications);
         recyclerView.setAdapter(adapter);

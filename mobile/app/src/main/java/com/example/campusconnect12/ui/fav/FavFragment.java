@@ -11,6 +11,8 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.campusconnect12.FavListingAdapter;
 import com.example.campusconnect12.ListingDetailActivity;
 import com.example.campusconnect12.ListingItem;
 import com.example.campusconnect12.MyAdapter;
@@ -21,7 +23,7 @@ import java.util.List;
 public class FavFragment extends Fragment {
 
     private RecyclerView recyclerView;
-    private MyAdapter adapter;
+    private FavListingAdapter adapter;
     private List<ListingItem> favoriteItems = new ArrayList<>();
 
     @Nullable
@@ -37,7 +39,7 @@ public class FavFragment extends Fragment {
         // Load favorite items (for now, just use some demo data marked as favorite)
         loadFavorites();
 
-        adapter = new MyAdapter(favoriteItems, item -> {
+        adapter = new FavListingAdapter(favoriteItems, item -> {
             Intent intent = new Intent(getActivity(), ListingDetailActivity.class);
             intent.putExtra("listing_item", item);
             startActivity(intent);

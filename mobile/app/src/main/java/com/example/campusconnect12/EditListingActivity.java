@@ -45,7 +45,7 @@ public class EditListingActivity extends AppCompatActivity {
             }
 
             // TODO: Send updates to backend
-            Toast.makeText(this, "Listing updated! (Backend not connected)", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Listing updated (WIP)", Toast.LENGTH_SHORT).show();
             finish();
         });
     }

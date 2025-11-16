@@ -70,6 +70,14 @@ public class ListingDetailActivity extends AppCompatActivity {
                 updateDots(position);
             }
         });
+
+        // Add Message Seller button handler
+        findViewById(R.id.button_contact).setOnClickListener(v -> {
+            Intent intent = new Intent(this, ChatActivity.class);
+            intent.putExtra("chat_name", item.getDisplayName());
+            intent.putExtra("profile_pic", item.getImageResId());
+            startActivity(intent);
+        });
     }
 
     private void openFullscreenImage(int[] images, int position) {

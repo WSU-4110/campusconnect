@@ -33,9 +33,9 @@ public class MessagesFragment extends Fragment {
 
         // Fake chat previews
         List<ChatPreview> chats = new ArrayList<>();
-        chats.add(new ChatPreview("Alice Johnson", "You: Are you still selling?", "10:30 AM", R.drawable.demo_image_1, false));
-        chats.add(new ChatPreview("Bob Smith", "Sure, meet at 3pm?", "Yesterday", R.drawable.demo_image_2, true));
-        chats.add(new ChatPreview("Carol White", "You: Thanks!", "2 days ago", R.drawable.demo_image_3, false));
+        chats.add(new ChatPreview("Jack Hoff", "You: Can we meet at some time?", "10:30 AM", R.drawable.demo_image_1, false));
+        chats.add(new ChatPreview("Mike Hawk", "theres three riddles in the fiddle?", "Yesterday", R.drawable.demo_image_2, true));
+        chats.add(new ChatPreview("Hugh Jass", "You: Party rock yeah", "2 days ago", R.drawable.demo_image_3, false));
 
         MessageAdapter adapter = new MessageAdapter(chats, chat -> {
             Intent intent = new Intent(getActivity(), ChatActivity.class);

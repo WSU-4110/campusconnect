@@ -34,7 +34,7 @@ public class CreateListingActivity extends AppCompatActivity {
             }
 
             // TODO: Send to backend
-            Toast.makeText(this, "Listing created! (Backend not connected)", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Listing created (WIP)", Toast.LENGTH_SHORT).show();
             finish();
         });
     }

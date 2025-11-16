@@ -18,11 +18,12 @@
             android:textStyle="bold"
             android:layout_marginTop="16dp" />
 
+        <!-- TODO edit hint text-->
         <EditText
             android:id="@+id/input_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="e.g. Bike for sale"
+            android:hint="Item title text goes here"
             android:inputType="text"
             android:padding="12dp"
             android:background="@color/lighter_grey_login"
@@ -54,11 +55,12 @@
             android:textStyle="bold"
             android:layout_marginTop="16dp" />
 
+        <!-- TODO edit hint text-->
         <EditText
             android:id="@+id/input_description"
             android:layout_width="match_parent"
             android:layout_height="150dp"
-            android:hint="Describe your item..."
+            android:hint="Item description text goes here change this hint later"
             android:inputType="textMultiLine"
             android:gravity="top"
             android:padding="12dp"
@@ -68,7 +70,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Images (Upload coming soon)"
+            android:text="Images (WIP)"
             android:textSize="16sp"
             android:textStyle="bold"
             android:layout_marginTop="16dp" />

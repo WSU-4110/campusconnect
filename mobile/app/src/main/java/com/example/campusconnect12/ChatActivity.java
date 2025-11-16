@@ -55,10 +55,10 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void loadMessages() {
-        messages.add(new ChatMessage("Hi! Is this still available?", false, "10:00 AM"));
-        messages.add(new ChatMessage("Yes it is!", true, "10:05 AM"));
-        messages.add(new ChatMessage("Can we meet today?", false, "10:10 AM"));
-        messages.add(new ChatMessage("Sure, how about 3pm?", true, "10:15 AM"));
+        messages.add(new ChatMessage("This isnt really connected to the previews btw", false, "10:00 AM"));
+        messages.add(new ChatMessage("Its all still a WIP", true, "10:05 AM"));
+        messages.add(new ChatMessage("This page uses demo data", false, "10:10 AM"));
+        messages.add(new ChatMessage("Party rock is in the house tonight\\n\" +\"Everybody just have a good time (yeah)\\n\" +\"And we gon' make you lose your mind (woo)\\n\" +\"Everybody just have a good time (clap)\\n\" +\"Party rock is in the house tonight\\n\" +\"Everybody just have a good time (I can feel it, baby)\\n\" +\"And we gon' make you lose your mind (yeah)\\n\" + \"We just wanna see you\\n\" +\"Shake that", true, "10:15 AM"));
     }
 
     @Override
