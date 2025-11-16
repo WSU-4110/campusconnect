@@ -2,9 +2,11 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { auth } from "../firebase";
+import { useAuth } from "../context/AuthContext";
 
 export default function ProfileMenu() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [hoveredItem, setHoveredItem] = useState(null);
 
@@ -18,6 +20,23 @@ export default function ProfileMenu() {
     }
   };
 
+  // Gets initial for navbar 'avatar' in top right if no picture is provided
+  const getInitial = () => {
+    if (!user) return "U";
+    
+    // Try displayName first
+    if (user.displayName && user.displayName.trim()) {
+      return user.displayName.trim()[0].toUpperCase();
+    }
+    
+    // Fall back to email
+    if (user.email) {
+      return user.email[0].toUpperCase();
+    }
+    
+    return "U";
+  };
+
   return (
     <div
       style={containerStyle}
@@ -25,7 +44,7 @@ export default function ProfileMenu() {
       onMouseLeave={() => setIsOpen(false)}
     >
       <div style={avatarContainerStyle}>
-        <button style={avatarButtonStyle}>A ▾</button>
+        <button style={avatarButtonStyle}>{getInitial()} ▾</button>
 
         {/* Dropdown appears on hover */}
         <div
