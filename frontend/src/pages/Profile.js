@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { updateProfile } from "firebase/auth";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { storage } from "../firebase"; 
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -12,6 +14,7 @@ export default function Profile() {
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
+  const [photoUploading, setPhotoUploading] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -109,6 +112,46 @@ export default function Profile() {
     }
   };
 
+  const handlePhotoUpload = async (e) => {
+  const file = e.target.files[0];
+  if (!file || !user) return;
+
+  setPhotoUploading(true);
+
+  try {
+    const storageRef = ref(storage, `profilePictures/${user.uid}`);
+    await uploadBytes(storageRef, file);
+    const downloadURL = await getDownloadURL(storageRef);
+
+    await updateProfile(user, { photoURL: downloadURL });
+
+    // Update backend DB
+    await fetch("http://localhost:8080/api/user_profile.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_id: user.uid,
+        profile_image: downloadURL
+      })
+    });
+
+    setProfileData({
+      ...profileData,
+      user: {
+        ...profileData.user,
+        profile_image: downloadURL
+      }
+    });
+
+    setStatusMsg("✅ Profile photo updated!");
+  } catch (error) {
+    console.error(error);
+    setStatusMsg("❌ Error uploading photo");
+  }
+
+  setPhotoUploading(false);
+};
+
   const formatDate = (dateString) => {
     if (!dateString) return "N/A";
     const date = new Date(dateString);
@@ -157,9 +200,45 @@ export default function Profile() {
       {/* Profile Header Card */}
       <div style={headerCard}>
         <div style={avatarSection}>
-          <div style={avatarStyle}>
-            {initials}
-          </div>
+  {/* Avatar */}
+  <div style={{ ...avatarStyle, padding: 0, overflow: "hidden" }}>
+    {user.photoURL || userInfo?.profile_image ? (
+      <img
+        src={user.photoURL || userInfo.profile_image}
+        alt="Profile"
+        style={{
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          borderRadius: "50%"
+        }}
+      />
+    ) : (
+      initials
+    )}
+  </div>
+
+  {/* Upload Button (only when editing) */}
+  {editing && (
+    <label 
+      style={{
+        cursor: "pointer",
+        marginTop: "8px",
+        fontSize: "14px",
+        color: "#2563eb",
+        fontWeight: "600",
+        display: "block"
+      }}
+    >
+      {photoUploading ? "Uploading..." : "Change Photo"}
+      <input 
+        type="file" 
+        accept="image/*" 
+        style={{ display: "none" }} 
+        onChange={handlePhotoUpload} 
+      />
+    </label>
+  )}
           <div style={userInfoSection}>
             {editing ? (
               <div style={editSection}>

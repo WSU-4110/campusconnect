@@ -4,7 +4,7 @@ import { signOut } from "firebase/auth";
 import { auth } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 
-export default function ProfileMenu() {
+export default function ProfileMenu({ trigger }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -44,7 +44,12 @@ export default function ProfileMenu() {
       onMouseLeave={() => setIsOpen(false)}
     >
       <div style={avatarContainerStyle}>
-        <button style={avatarButtonStyle}>{getInitial()} ▾</button>
+        {/* Use custom trigger if provided, otherwise use default button */}
+        {trigger ? (
+          <div style={{ cursor: "pointer" }}>{trigger}</div>
+        ) : (
+          <button style={avatarButtonStyle}>{getInitial()} ▾</button>
+        )}
 
         {/* Dropdown appears on hover */}
         <div
@@ -64,7 +69,7 @@ export default function ProfileMenu() {
               backgroundColor: hoveredItem === "my-listings" ? "#f3f4f6" : "transparent",
             }}
           >
-             My Listings
+            📋 My Listings
           </button>
           <button
             onClick={() => navigate("/profile")}
@@ -134,7 +139,7 @@ const avatarButtonStyle = {
 
 const dropdownStyle = {
   position: "absolute",
-  top: "40px",
+  top: "48px",
   right: 0,
   backgroundColor: "white",
   border: "1px solid #ddd",

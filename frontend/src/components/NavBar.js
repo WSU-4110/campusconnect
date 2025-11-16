@@ -1,11 +1,21 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import ProfileMenu from "./ProfileMenu";
 import logo from "../assets/cclogo.jpg";
+import { getAuth, onAuthStateChanged } from "firebase/auth";
 
 export default function Navbar() {
   const location = useLocation();
   const isAuthPage = ["/login", "/signup"].includes(location.pathname);
+  const [user, setUser] = useState(null);
+  const auth = getAuth();
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+    });
+    return () => unsubscribe();
+  }, [auth]);
 
   if (isAuthPage) return null;
 
@@ -26,44 +36,44 @@ export default function Navbar() {
     >
       {/* Left side - Brand */}
       <div
-  style={{
-    display: "flex",
-    alignItems: "center",
-    gap: "12px",
-    cursor: "pointer",
-  }}
->
-  <Link
-    to="/"
-    style={{
-      display: "flex",
-      alignItems: "center",
-      textDecoration: "none",
-      color: "#111827",
-    }}
-  >
-    <img
-      src={logo}
-      alt="CampusConnect Logo"
-      style={{
-        width: "48px", // make it larger
-        height: "48px",
-        borderRadius: "8px",
-        objectFit: "cover",
-      }}
-    />
-    <span
-      style={{
-        marginLeft: "10px",
-        fontWeight: "700",
-        fontSize: "22px",
-        fontFamily: "Inter, system-ui, sans-serif",
-      }}
-    >
-      CampusConnect
-    </span>
-  </Link>
-</div>
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "12px",
+          cursor: "pointer",
+        }}
+      >
+        <Link
+          to="/"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            textDecoration: "none",
+            color: "#111827",
+          }}
+        >
+          <img
+            src={logo}
+            alt="CampusConnect Logo"
+            style={{
+              width: "48px",
+              height: "48px",
+              borderRadius: "8px",
+              objectFit: "cover",
+            }}
+          />
+          <span
+            style={{
+              marginLeft: "10px",
+              fontWeight: "700",
+              fontSize: "22px",
+              fontFamily: "Inter, system-ui, sans-serif",
+            }}
+          >
+            CampusConnect
+          </span>
+        </Link>
+      </div>
 
       {/* Right side - Actions */}
       <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
@@ -84,6 +94,7 @@ export default function Navbar() {
         >
           💬 Messages
         </Link>
+
         <Link
           to="/create"
           style={{
@@ -101,7 +112,26 @@ export default function Navbar() {
         >
           + Create Listing
         </Link>
-        <ProfileMenu />
+
+        <ProfileMenu
+          user={user}
+          trigger={
+            user?.photoURL ? (
+              <img
+                src={user.photoURL}
+                alt="Profile"
+                style={{
+                  width: "40px",
+                  height: "40px",
+                  borderRadius: "50%",
+                  objectFit: "cover",
+                  border: "2px solid #e5e7eb",
+                  cursor: "pointer",
+                }}
+              />
+            ) : null
+          }
+        />
       </div>
     </nav>
   );
