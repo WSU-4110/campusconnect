@@ -447,23 +447,32 @@ const image = {
 
 const cardContent = {
   padding: "16px",
+  display: "flex",
+  flexDirection: "column",
+  minHeight: "130px",
+  maxHeight: "130px",
 };
 
 const title = {
   fontSize: "18px",
   fontWeight: "600",
-  marginBottom: "6px",
+  marginBottom: "4px",
+  textOverflow: "ellipsis",
 };
 
 const price = {
   color: "#16a34a",
   fontWeight: "700",
-  marginBottom: "6px",
+  marginBottom: "4px",
 };
 
 const desc = {
   fontSize: "14px",
-  color: "#4b5563",
+  color: "#727e8fff",
+  display: "-webkit-box",
+  WebkitLineClamp: 3,
+  WebkitBoxOrient: "vertical",
+  lineHeight: "1.5",
 };
 
 const loadingText = {
