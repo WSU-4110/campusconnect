@@ -1,6 +1,8 @@
 //MAIN LISTING PAGE
 package com.example.campusconnect12.ui.home;
+import com.example.campusconnect12.ApiService;
 import com.example.campusconnect12.CreateListingActivity;
+import com.example.campusconnect12.ListingsResponse;
 import com.example.campusconnect12.RecyclerViewItemDecoration;
 
 import android.content.Intent;
@@ -32,8 +34,13 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
 
-//NOTE delete network calls, database calls, and images when back end is added
+import retrofit2.Call;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+import retrofit2.Callback;
+import retrofit2.Response;
 
+//NOTE delete network calls, database calls, and images when back end is added
 public class HomeFragment extends Fragment {
     //Listing Section
     private RecyclerView recyclerView;
@@ -54,7 +61,7 @@ public class HomeFragment extends Fragment {
         View root = inflater.inflate(R.layout.fragment_home, container, false);
         setupViews(root);
         setupAdapter();
-        loadDataFromCSV(); //[DEMO] DATA
+        loadDataFromAPI();
         root.findViewById(R.id.fab_add_listing).setOnClickListener(v -> {
             Intent intent = new Intent(getActivity(), CreateListingActivity.class);
             startActivity(intent);
@@ -136,40 +143,42 @@ public class HomeFragment extends Fragment {
     // DEMO DATA
     //______________________________________________________________________________________________
     //[DEMO] Pull data from csv, it works good enough don't touch it (óᴗò);
-    private void loadDataFromCSV() {
-        try {
-            InputStream inputStream = getResources().openRawResource(R.raw.demo_data);
-            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
+    private void loadDataFromAPI() {
+        // 192.168.1.99 for wifi
+        // 192.168.137.1 for hotspot
+        String baseUrl = "http://192.168.1.99:8080/api/";
 
-            String line;
-            boolean isFirstLine = true;
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl(baseUrl)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build();
 
-            while ((line = reader.readLine()) != null) {
-                if (isFirstLine) {
-                    isFirstLine = false;
-                    continue;
-                }
+        ApiService api = retrofit.create(ApiService.class);
 
-                ListingItem item = parseCSVLine(line);
-                if (item != null) {
-                    allItems.add(item);
+        api.getListings().enqueue(new Callback<ListingsResponse>() {
+            public void onResponse(Call<ListingsResponse> call, Response<ListingsResponse> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().success) {
+                    allItems.clear();
+                    allItems.addAll(response.body().data);
+                    filteredItems.clear();
+                    filteredItems.addAll(allItems);
+
+                    totalPages = (int) Math.ceil((double) filteredItems.size() / itemsPerPage);
+                    loadPage(currentPage);
+
+                    Toast.makeText(getContext(), "Loaded " + allItems.size() + " listings from server", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(getContext(), "Failed to load listings", Toast.LENGTH_SHORT).show();
+                    loadMockData(); // Fallback to CSV
                 }
             }
 
-            reader.close();
-            inputStream.close();
-
-            // ADD THIS LINE - Initialize filtered items
-            filteredItems.addAll(allItems);
-
-            totalPages = (int) Math.ceil((double) filteredItems.size() / itemsPerPage);
-            loadPage(currentPage);
-
-        } catch (IOException e) {
-            e.printStackTrace();
-            Toast.makeText(getContext(), "Error loading data", Toast.LENGTH_SHORT).show();
-            loadMockData();
-        }
+            @Override
+            public void onFailure(Call<ListingsResponse> call, Throwable t) {
+                Toast.makeText(getContext(), "Connection error: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                loadMockData(); // Fallback to CSV
+            }
+        });
     }
     //[DEMO] Format data from csv, also leave as is please
     private ListingItem parseCSVLine(String line) {
