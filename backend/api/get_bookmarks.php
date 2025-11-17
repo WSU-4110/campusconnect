@@ -1,9 +1,12 @@
 <?php
+error_reporting(E_ERROR | E_PARSE);
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Headers: Content-Type");
 header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
 header("Content-Type: application/json");
 require_once __DIR__ . "/../config/database.php";
+$db = new Database();
+$conn = $db->getConnection();
 
 $user_id = $_GET["user_id"] ?? null;
 

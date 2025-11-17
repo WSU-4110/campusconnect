@@ -15,6 +15,7 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
   const [photoUploading, setPhotoUploading] = useState(false);
+  const [bookmarkedListings, setBookmarkedListings] = useState([]);
 
   useEffect(() => {
     if (!user) {
@@ -23,6 +24,20 @@ export default function Profile() {
     }
     loadProfile();
   }, [user, navigate]);
+
+  // Fetch bookmarked listings when user changes
+  useEffect(() => {
+    if (!user?.uid) return;
+
+    fetch(`http://localhost:8080/api/get_bookmarks.php?user_id=${user.uid}`)
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) {
+          setBookmarkedListings(data);
+        }
+      })
+      .catch(err => console.error("Error loading bookmarks:", err));
+  }, [user]);
 
   const loadProfile = async () => {
     if (!user?.uid) return;
@@ -323,6 +338,48 @@ export default function Profile() {
         ) : (
           <div style={listingsGrid}>
             {safeListings.map((listing) => (
+              <Link
+                key={listing.id}
+                to={`/listing/${listing.id}`}
+                style={listingCard}
+              >
+                {listing.image_url ? (
+                  <img src={listing.image_url} alt={listing.title} style={listingImage} />
+                ) : (
+                  <div style={listingImagePlaceholder}>No Image</div>
+                )}
+                <div style={listingContent}>
+                  <h3 style={listingTitle}>{listing.title}</h3>
+                  <p style={listingPrice}>
+                    {parseFloat(listing.price) === 0 ? "Free" : `$${listing.price}`}
+                  </p>
+                  <div style={listingMeta}>
+                    <span style={listingStatus}>{listing.status}</span>
+                    <span style={listingDate}>{formatDate(listing.created_at)}</span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Bookmarked Listings */}
+      <div style={sectionCard}>
+        <div style={sectionHeader}>
+          <h2 style={sectionTitle}>Bookmarked Listings</h2>
+          <Link to="/bookmarks" style={viewAllLink}>
+            View All →
+          </Link>
+        </div>
+
+        {bookmarkedListings.length === 0 ? (
+          <div style={emptyState}>
+            <p>You haven't bookmarked any listings yet.</p>
+          </div>
+        ) : (
+          <div style={listingsGrid}>
+            {bookmarkedListings.map((listing) => (
               <Link
                 key={listing.id}
                 to={`/listing/${listing.id}`}
