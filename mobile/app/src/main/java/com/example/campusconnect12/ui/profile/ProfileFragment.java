@@ -17,14 +17,24 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.campusconnect12.ApiService;
+import com.example.campusconnect12.BasicResponse;
+import com.example.campusconnect12.DeleteListingRequest;
 import com.example.campusconnect12.EditListingActivity;
 import com.example.campusconnect12.ListingDetailActivity;
 import com.example.campusconnect12.ListingItem;
+import com.example.campusconnect12.ListingsResponse;
 import com.example.campusconnect12.LoginActivity;
 import com.example.campusconnect12.MyAdapter;
 import com.example.campusconnect12.R;
 import java.util.ArrayList;
 import java.util.List;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ProfileFragment extends Fragment {
 
@@ -76,28 +86,38 @@ public class ProfileFragment extends Fragment {
     }
 
     private void loadUserListings() {
-        // TODO: Load user's actual listings from backend
-        userListings.add(new ListingItem(
-                "My Bike",
-                "$50",
-                "Great condition",
-                R.drawable.demo_image_1,
-                "current_user",
-                "John Doe",
-                "demo_image_1.png",
-                "demo_image_1.png"
-        ));
+        boolean useHotspot = false;
+        String baseUrl = useHotspot
+                ? "http://192.168.137.1:8080/api/"
+                : "http://192.168.1.99:8080/api/";
 
-        userListings.add(new ListingItem(
-                "Textbook",
-                "$30",
-                "Barely used",
-                R.drawable.demo_image_2,
-                "current_user",
-                "John Doe",
-                "demo_image_2.png",
-                "demo_image_2.png"
-        ));
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl(baseUrl)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build();
+
+        ApiService api = retrofit.create(ApiService.class);
+
+        // TODO: Get actual user_id from Firebase auth - for now using "1"
+        String userId = "1";
+
+        api.getUserListings(userId).enqueue(new Callback<ListingsResponse>() {
+            @Override
+            public void onResponse(Call<ListingsResponse> call, Response<ListingsResponse> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().success) {
+                    userListings.clear();
+                    userListings.addAll(response.body().data);
+                    adapter.notifyDataSetChanged();
+                } else {
+                    Toast.makeText(getContext(), "Failed to load listings", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ListingsResponse> call, Throwable t) {
+                Toast.makeText(getContext(), "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void showEditDeleteDialog(ListingItem item) {
@@ -122,17 +142,47 @@ public class ProfileFragment extends Fragment {
                 .setTitle("Delete Listing")
                 .setMessage("Are you sure you want to delete \"" + item.getTitle() + "\"?")
                 .setPositiveButton("Delete", (dialog, which) -> {
+                    deleteListing(item);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void deleteListing(ListingItem item) {
+        boolean useHotspot = false;
+        String baseUrl = useHotspot
+                ? "http://192.168.137.1:8080/api/"
+                : "http://192.168.1.99:8080/api/";
+
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl(baseUrl)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build();
+
+        ApiService api = retrofit.create(ApiService.class);
+        DeleteListingRequest request = new DeleteListingRequest(item.getId());
+
+        api.deleteListing(request).enqueue(new Callback<BasicResponse>() {
+            @Override
+            public void onResponse(Call<BasicResponse> call, Response<BasicResponse> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().success) {
                     int position = userListings.indexOf(item);
                     if (position != -1) {
                         userListings.remove(position);
                         adapter.notifyItemRemoved(position);
                         adapter.notifyItemRangeChanged(position, userListings.size());
                     }
-                    Toast.makeText(getContext(), "Deleted", Toast.LENGTH_SHORT).show();
-                    // TODO: Delete from backend
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                    Toast.makeText(getContext(), "Deleted successfully", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(getContext(), "Failed to delete", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<BasicResponse> call, Throwable t) {
+                Toast.makeText(getContext(), "Error: " + t.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void showSettingsDialog() {
