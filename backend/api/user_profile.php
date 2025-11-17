@@ -28,24 +28,32 @@ try {
         
         $user_id = $data['user_id'] ?? null;
         $name = $data['name'] ?? null;
-        
-        if (!$user_id || !$name) {
+        $profile_image = $data['profile_image'] ?? null;
+
+        if (!$user_id) {
             http_response_code(400);
             echo json_encode([
                 "success" => false,
-                "error" => "Missing required fields: user_id, name"
+                "error" => "Missing required field: user_id"
             ]);
             exit;
         }
         
-        // Update user name
-        $stmt = $conn->prepare("UPDATE users SET name = :name WHERE id = :user_id");
+        // Update user name and profile_image
+        $stmt = $conn->prepare("
+            UPDATE users 
+            SET 
+                name = COALESCE(:name, name),
+                profile_image = COALESCE(:profile_image, profile_image)
+            WHERE id = :user_id
+        ");
         $stmt->bindParam(':name', $name, PDO::PARAM_STR);
+        $stmt->bindParam(':profile_image', $profile_image, PDO::PARAM_STR);
         $stmt->bindParam(':user_id', $user_id, PDO::PARAM_STR);
         $stmt->execute();
         
         // Fetch updated user
-        $stmt = $conn->prepare("SELECT id, email, name, verified, created_at FROM users WHERE id = :user_id");
+        $stmt = $conn->prepare("SELECT id, email, name, profile_image, verified, created_at FROM users WHERE id = :user_id");
         $stmt->bindParam(':user_id', $user_id, PDO::PARAM_STR);
         $stmt->execute();
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -69,7 +77,7 @@ try {
         }
         
         // Get user basic info
-        $stmt = $conn->prepare("SELECT id, email, name, verified, created_at FROM users WHERE id = :user_id");
+        $stmt = $conn->prepare("SELECT id, email, name, profile_image, verified, created_at FROM users WHERE id = :user_id");
         $stmt->bindParam(':user_id', $user_id, PDO::PARAM_STR);
         $stmt->execute();
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -92,12 +100,14 @@ try {
                 $insertStmt->execute();
                 
                 // Fetch the newly created user
+                $stmt = $conn->prepare("SELECT id, email, name, profile_image, verified, created_at FROM users WHERE id = :user_id");
+                $stmt->bindParam(':user_id', $user_id, PDO::PARAM_STR);
                 $stmt->execute();
                 $user = $stmt->fetch(PDO::FETCH_ASSOC);
             } catch (PDOException $e) {
                 // If insert fails (e.g., duplicate email), try to fetch by email
                 if (strpos($e->getMessage(), 'Duplicate entry') !== false) {
-                    $emailStmt = $conn->prepare("SELECT id, email, name, verified, created_at FROM users WHERE email = :email");
+                    $emailStmt = $conn->prepare("SELECT id, email, name, profile_image, verified, created_at FROM users WHERE email = :email");
                     $emailStmt->bindParam(':email', $email, PDO::PARAM_STR);
                     $emailStmt->execute();
                     $existingUser = $emailStmt->fetch(PDO::FETCH_ASSOC);
@@ -202,4 +212,3 @@ try {
     ]);
 }
 ?>
-

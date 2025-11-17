@@ -9,6 +9,7 @@ export default function ListingDetail() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [listing, setListing] = useState(null);
+  const [bookmarked, setBookmarked] = useState(false);
 
   useEffect(() => {
     fetch(`http://localhost:8080/api/listings.php?id=${id}`)
@@ -30,6 +31,18 @@ export default function ListingDetail() {
         setListing({ error: "Failed to load listing" });
       });
   }, [id]);
+
+  useEffect(() => {
+    if (!user) return;
+    fetch(`http://localhost:8080/api/is_bookmarked.php?user_id=${user.uid}&listing_id=${id}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.bookmarked !== undefined) {
+          setBookmarked(data.bookmarked);
+        }
+      })
+      .catch(() => {});
+  }, [user, id]);
 
   const handleDelete = async () => {
     if (!window.confirm("Are you sure you want to delete this listing?")) {
@@ -76,6 +89,26 @@ export default function ListingDetail() {
     }
   };
 
+  const handleBookmarkToggle = () => {
+    if (!user) {
+      alert("Please sign in to bookmark listings.");
+      return;
+    }
+
+    fetch("http://localhost:8080/api/toggle_bookmark.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: user.uid, listing_id: id })
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          setBookmarked(data.bookmarked);
+        }
+      })
+      .catch(err => console.error("Bookmark toggle failed:", err));
+  };
+
   if (!listing)
     return (
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "80vh", fontSize: "1.2rem", color: "#555" }}>
@@ -108,10 +141,47 @@ export default function ListingDetail() {
           {/* Left side - Content */}
           <div style={{ flex: 1, padding: "40px 36px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
             <div>
-              <h2 style={{ marginBottom: 16, fontSize: "2.25rem", fontWeight: "700", color: "#1a202c", lineHeight: 1.2 }}>
-                {listing.title}
-              </h2>
-              
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                <h2 style={{ fontSize: "2.25rem", fontWeight: "700", color: "#1a202c", lineHeight: 1.2, margin: 0 }}>
+                  {listing.title}
+                </h2>
+
+                {/* Bookmark Button */}
+                <button
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    backgroundColor: bookmarked ? "#fde68a" : "#fef3c7",
+                    border: "2px solid #fbbf24",
+                    cursor: "pointer",
+                    fontSize: "0.95rem",
+                    fontWeight: "600",
+                    padding: "10px 18px",
+                    borderRadius: "10px",
+                    color: "#92400e",
+                    transition: "all 0.3s ease",
+                    boxShadow: "0 2px 8px rgba(251, 191, 36, 0.15)"
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.backgroundColor = "#fde68a";
+                    e.currentTarget.style.borderColor = "#f59e0b";
+                    e.currentTarget.style.transform = "translateY(-2px)";
+                    e.currentTarget.style.boxShadow = "0 4px 12px rgba(251, 191, 36, 0.3)";
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.backgroundColor = bookmarked ? "#fde68a" : "#fef3c7";
+                    e.currentTarget.style.borderColor = "#fbbf24";
+                    e.currentTarget.style.transform = "translateY(0)";
+                    e.currentTarget.style.boxShadow = "0 2px 8px rgba(251, 191, 36, 0.15)";
+                  }}
+                  onClick={handleBookmarkToggle}
+                >
+                  <span style={{ fontSize: "1.2rem" }}>{bookmarked ? "⭐" : "☆"}</span>
+                  <span>{bookmarked ? "Bookmarked" : "Bookmark"}</span>
+                </button>
+              </div>
+
               <div style={{ 
                 display: "inline-block",
                 padding: "8px 16px",

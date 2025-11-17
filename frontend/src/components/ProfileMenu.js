@@ -82,17 +82,6 @@ export default function ProfileMenu({ trigger }) {
           >
             👤 Profile
           </button>
-          <button
-            onClick={() => navigate("/settings")}
-            onMouseEnter={() => setHoveredItem("settings")}
-            onMouseLeave={() => setHoveredItem(null)}
-            style={{
-              ...menuItem,
-              backgroundColor: hoveredItem === "settings" ? "#f3f4f6" : "transparent",
-            }}
-          >
-            ⚙️ Settings
-          </button>
           <hr style={dividerStyle} />
           <button
             onClick={handleLogout}

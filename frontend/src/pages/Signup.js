@@ -8,6 +8,7 @@ export default function Signup() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [profileImage, setProfileImage] = useState(null);
   const navigate = useNavigate();
 
   const handleSignup = async (e) => {
@@ -27,6 +28,23 @@ export default function Signup() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
       
+      let uploadedPhotoURL = null;
+
+      if (profileImage) {
+        try {
+          const { getStorage, ref, uploadBytes, getDownloadURL } = await import("firebase/storage");
+          const storage = getStorage();
+          const storageRef = ref(storage, `profilePictures/${user.uid}`);
+
+          await uploadBytes(storageRef, profileImage);
+          uploadedPhotoURL = await getDownloadURL(storageRef);
+
+          await user.updateProfile({ photoURL: uploadedPhotoURL });
+        } catch (uploadErr) {
+          console.error("Profile image upload error:", uploadErr);
+        }
+      }
+      
       // Register user in database
       if (user) {
         try {
@@ -36,7 +54,8 @@ export default function Signup() {
             body: JSON.stringify({
               uid: user.uid,
               email: user.email,
-              name: user.displayName || user.email?.split("@")[0] || "User"
+              name: user.displayName || user.email?.split("@")[0] || "User",
+              profile_image: uploadedPhotoURL
             })
           });
           
@@ -147,6 +166,32 @@ export default function Signup() {
               onBlur={(e) => {
                 e.target.style.borderColor = "#e5e7eb";
                 e.target.style.boxShadow = "none";
+              }}
+            />
+          </div>
+
+          <div style={{ marginBottom: "20px" }}>
+            <label
+              style={{
+                display: "block",
+                marginBottom: "8px",
+                fontSize: "0.875rem",
+                fontWeight: "600",
+                color: "#374151",
+              }}
+            >
+              Profile Picture (optional)
+            </label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setProfileImage(e.target.files[0])}
+              style={{
+                width: "100%",
+                padding: "10px 10px",
+                borderRadius: "10px",
+                border: "2px solid #e5e7eb",
+                fontSize: "0.9rem",
               }}
             />
           </div>
