@@ -15,12 +15,12 @@ services:
   db:
     image: mysql:8.0
     environment:
-      MYSQL_ROOT_PASSWORD: yourpasswordhere
+      MYSQL_ROOT_PASSWORD: ROOTPASS
       MYSQL_DATABASE: campusconnect_db
       MYSQL_USER: campususer
       MYSQL_PASSWORD: default
     ports:
-      - "3307:3306"
+      - "3406:3306"
     volumes:
       - mysql-data:/var/lib/mysql
       - ../database/init.sql:/docker-entrypoint-initdb.d/init.sql

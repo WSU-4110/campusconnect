@@ -13,12 +13,18 @@ require_once __DIR__ . '/../config/database.php';
 
 $data = json_decode(file_get_contents("php://input"), true);
 $uid = $data['uid'] ?? null;
-$email = $data['email'] ?? null;
+$email = isset($data['email']) ? trim($data['email']) : null;
 $name = $data['name'] ?? null;
 
 if (!$uid || !$email) {
   http_response_code(400);
   echo json_encode(["success" => false, "error" => "Missing UID or email"]);
+  exit;
+}
+
+if (strtolower(substr($email, -4)) !== '.edu') {
+  http_response_code(400);
+  echo json_encode(["success" => false, "error" => "A valid .edu email address is required"]);
   exit;
 }
 

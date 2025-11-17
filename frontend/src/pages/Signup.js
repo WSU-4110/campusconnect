@@ -23,8 +23,14 @@ export default function Signup() {
       return;
     }
 
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail.toLowerCase().endsWith(".edu")) {
+      setError("A valid .edu email address is required");
+      return;
+    }
+
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      await createUserWithEmailAndPassword(auth, trimmedEmail, password);
       navigate("/");
     } catch (err) {
       setError(err.message);
