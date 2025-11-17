@@ -128,7 +128,9 @@ public class CreateListingActivity extends AppCompatActivity {
 
             storageRef.putFile(imageUri)
                     .addOnSuccessListener(taskSnapshot -> {
+                        android.util.Log.d("FIREBASE", "✅ IMAGE UPLOADED!");
                         storageRef.getDownloadUrl().addOnSuccessListener(downloadUri -> {
+                            android.util.Log.d("FIREBASE", "✅ GOT URL: " + downloadUri.toString());
                             imageUrls.add(downloadUri.toString());
                             uploadedCount[0]++;
 
@@ -140,6 +142,7 @@ public class CreateListingActivity extends AppCompatActivity {
                         });
                     })
                     .addOnFailureListener(e -> {
+                        android.util.Log.e("FIREBASE", "❌ UPLOAD FAILED: " + e.getMessage());
                         isUploading = false;
                         Toast.makeText(this, "Failed to upload image: " + e.getMessage(), Toast.LENGTH_LONG).show();
                     });
@@ -164,6 +167,11 @@ public class CreateListingActivity extends AppCompatActivity {
         if (imageUrl != null && !imageUrl.isEmpty()) {
             request.images = new String[]{imageUrl};
         }
+
+        // TODO get real data
+        android.util.Log.d("CREATE", "Sending request:");
+        android.util.Log.d("CREATE", "   Title :" + request.title);
+        android.util.Log.d("CREATE", "   Images array :" + java.util.Arrays.toString(request.images));
 
         api.createListing(request).enqueue(new Callback<CreateListingResponse>() {
             @Override
