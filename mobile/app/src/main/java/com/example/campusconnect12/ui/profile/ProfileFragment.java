@@ -1,5 +1,6 @@
 package com.example.campusconnect12.ui.profile;
 
+import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -10,6 +11,9 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -41,12 +45,25 @@ public class ProfileFragment extends Fragment {
     private RecyclerView recyclerView;
     private MyAdapter adapter;
     private List<ListingItem> userListings = new ArrayList<>();
+    private ActivityResultLauncher<Intent> editListingLauncher;
+
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
+
+        // Create a result launcher that refreshes on edit
+        editListingLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == Activity.RESULT_OK) {
+                        loadUserListings(); // This line refreshes
+                    }
+                }
+        );
+
         View view = inflater.inflate(R.layout.fragment_profile, container, false);
 
         // Profile header
@@ -85,6 +102,12 @@ public class ProfileFragment extends Fragment {
         return view;
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadUserListings(); // Refresh every time you come back to profile
+    }
+
     private void loadUserListings() {
         boolean useHotspot = false;
         String baseUrl = useHotspot
@@ -98,15 +121,19 @@ public class ProfileFragment extends Fragment {
 
         ApiService api = retrofit.create(ApiService.class);
 
-        // TODO: Get actual user_id from Firebase auth - for now using "1"
-        String userId = "1";
-
-        api.getUserListings(userId).enqueue(new Callback<ListingsResponse>() {
+        // Get ALL listings and filter for current user
+        api.getListings().enqueue(new Callback<ListingsResponse>() {
             @Override
             public void onResponse(Call<ListingsResponse> call, Response<ListingsResponse> response) {
                 if (response.isSuccessful() && response.body() != null && response.body().success) {
                     userListings.clear();
-                    userListings.addAll(response.body().data);
+                    // TODO: Get actual user_id from Firebase - for now showing user 1 and 2
+                    for (ListingItem item : response.body().data) {
+                        // Filter by user_id - change this when you add real auth
+                        if (item.getUserId() == 1 || item.getUserId() == 2) {
+                            userListings.add(item);
+                        }
+                    }
                     adapter.notifyDataSetChanged();
                 } else {
                     Toast.makeText(getContext(), "Failed to load listings", Toast.LENGTH_SHORT).show();
@@ -128,7 +155,7 @@ public class ProfileFragment extends Fragment {
                         // Edit
                         Intent intent = new Intent(getActivity(), EditListingActivity.class);
                         intent.putExtra("listing_item", item);
-                        startActivity(intent);
+                        editListingLauncher.launch(intent);
                     } else {
                         // Delete
                         showDeleteConfirmation(item);

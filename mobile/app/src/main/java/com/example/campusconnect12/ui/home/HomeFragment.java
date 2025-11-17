@@ -2,6 +2,8 @@
 package com.example.campusconnect12.ui.home;
 import com.example.campusconnect12.ApiService;
 import com.example.campusconnect12.CreateListingActivity;
+import com.example.campusconnect12.FavoritesManager;
+import com.example.campusconnect12.FavoritesUpdateListener;
 import com.example.campusconnect12.ListingsResponse;
 import com.example.campusconnect12.RecyclerViewItemDecoration;
 
@@ -56,6 +58,7 @@ public class HomeFragment extends Fragment {
     private int currentPage = 1;
     private final int itemsPerPage = 20; // Even numbers only
     private int totalPages = 1;
+    private FavoritesUpdateListener favListener;
 
     @Override //Screen Creation
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -67,7 +70,29 @@ public class HomeFragment extends Fragment {
             Intent intent = new Intent(getActivity(), CreateListingActivity.class);
             startActivityForResult(intent, 100); // Use request code
         });
+        // Listen for favorite changes
+        favListener = () -> {
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    // Update favorite status for current items
+                    FavoritesManager favManager = FavoritesManager.getInstance(getContext());
+                    for (ListingItem item : allItems) {
+                        item.setFavorite(favManager.isFavorite(item.getId()));
+                    }
+                    adapter.notifyDataSetChanged();
+                });
+            }
+        };
+        FavoritesManager.getInstance(getContext()).addListener(favListener);
         return root;
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (favListener != null) {
+            FavoritesManager.getInstance(getContext()).removeListener(favListener);
+        }
     }
 
     private void setupViews(View root) {
@@ -162,6 +187,13 @@ public class HomeFragment extends Fragment {
                 if (response.isSuccessful() && response.body() != null && response.body().success) {
                     allItems.clear();
                     allItems.addAll(response.body().data);
+
+                    // Sync favorite status from local storage
+                    FavoritesManager favManager = FavoritesManager.getInstance(getContext());
+                    for (ListingItem item : allItems) {
+                        item.setFavorite(favManager.isFavorite(item.getId()));
+                    }
+
                     filteredItems.clear();
                     filteredItems.addAll(allItems);
 

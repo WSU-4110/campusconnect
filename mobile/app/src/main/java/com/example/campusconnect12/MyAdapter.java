@@ -13,6 +13,8 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -68,7 +70,22 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.ViewHolder> {
 
         // Only set if views exist in layout
         if (holder.imageViewItem != null) {
-            holder.imageViewItem.setImageResource(item.getImageResId());
+            String imageUrl = item.getImageUrls();
+
+            // Debug log
+            android.util.Log.d("MyAdapter", "Loading image for: " + item.getTitle() + " | URL: " + imageUrl);
+
+            if (imageUrl != null && !imageUrl.isEmpty() && imageUrl.startsWith("http")) {
+                // Load from URL
+                Glide.with(holder.itemView.getContext())
+                        .load(imageUrl)
+                        .placeholder(R.drawable.placeholder_image)
+                        .error(R.drawable.demo_image_0)
+                        .into(holder.imageViewItem);
+            } else {
+                // Always show placeholder if no URL
+                holder.imageViewItem.setImageResource(R.drawable.placeholder_image);
+            }
         }
 
         if (holder.textViewTitle != null) {
@@ -82,6 +99,7 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.ViewHolder> {
         if (holder.textViewDescription != null) {
             holder.textViewDescription.setText(item.getDescription());
 
+            // TODO delete this
             // Gradient on text
             holder.textViewDescription.post(() -> {
                 Layout layout = holder.textViewDescription.getLayout();
@@ -106,18 +124,38 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.ViewHolder> {
             itemClickListener.onItemClick(item);
         });
 
-        /* Star Fav Button - only if it exists */
+        /* Star Fav Button */
         if (holder.favButton != null) {
-            holder.favButton.setSelected(item.isFavorite());
+            FavoritesManager favManager = FavoritesManager.getInstance(holder.itemView.getContext());
+            boolean isFav = favManager.isFavorite(item.getId());
+            item.setFavorite(isFav);
+            holder.favButton.setSelected(isFav);
 
             holder.favButton.setOnClickListener(v -> {
-                // Simple toggle - no popup, no deletion
-                boolean newState = !item.isFavorite();
-                item.setFavorite(newState);
-                holder.favButton.setSelected(newState);
-                // TODO: Tell backend to update favorite status
+                // Check if we're on the fav page layout
+                boolean isFavPage = (layoutResId == R.layout.item_listings_fav);
+
+                if (isFavPage && item.isFavorite()) {
+                    // Show confirmation popup on fav page when removing
+                    new android.app.AlertDialog.Builder(holder.itemView.getContext())
+                            .setTitle("Remove from favorites?")
+                            .setMessage("Remove \"" + item.getTitle() + "\" from your favorites?")
+                            .setPositiveButton("Remove", (dialog, which) -> {
+                                boolean newState = favManager.toggleFavorite(item.getId());
+                                item.setFavorite(newState);
+                                holder.favButton.setSelected(newState);
+                            })
+                            .setNegativeButton("Cancel", null)
+                            .show();
+                } else {
+                    // Just toggle without popup on other pages
+                    boolean newState = favManager.toggleFavorite(item.getId());
+                    item.setFavorite(newState);
+                    holder.favButton.setSelected(newState);
+                }
             });
         }
+
     }
 
     @Override

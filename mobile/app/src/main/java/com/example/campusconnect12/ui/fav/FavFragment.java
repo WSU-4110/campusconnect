@@ -5,6 +5,8 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -12,19 +14,31 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.campusconnect12.ApiService;
 import com.example.campusconnect12.FavListingAdapter;
+import com.example.campusconnect12.FavoritesManager;
+import com.example.campusconnect12.FavoritesUpdateListener;
 import com.example.campusconnect12.ListingDetailActivity;
 import com.example.campusconnect12.ListingItem;
+import com.example.campusconnect12.ListingsResponse;
 import com.example.campusconnect12.MyAdapter;
 import com.example.campusconnect12.R;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
 
 public class FavFragment extends Fragment {
 
     private RecyclerView recyclerView;
-    private FavListingAdapter adapter;
+    private MyAdapter adapter;
     private List<ListingItem> favoriteItems = new ArrayList<>();
+    private FavoritesUpdateListener favListener;
 
     @Nullable
     @Override
@@ -39,7 +53,7 @@ public class FavFragment extends Fragment {
         // Load favorite items (for now, just use some demo data marked as favorite)
         loadFavorites();
 
-        adapter = new FavListingAdapter(favoriteItems, item -> {
+        adapter = new MyAdapter(favoriteItems, item -> {
             Intent intent = new Intent(getActivity(), ListingDetailActivity.class);
             intent.putExtra("listing_item", item);
             startActivity(intent);
@@ -47,70 +61,81 @@ public class FavFragment extends Fragment {
 
         recyclerView.setAdapter(adapter);
 
+        // Listen for favorite changes
+        favListener = () -> {
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    loadFavorites();
+                });
+            }
+        };
+        FavoritesManager.getInstance(getContext()).addListener(favListener);
+
         return view;
     }
 
-    // TODO add real data
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadFavorites(); // Refresh when user returns to this tab
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (favListener != null) {
+            FavoritesManager.getInstance(getContext()).removeListener(favListener);
+        }
+    }
+
     private void loadFavorites() {
-        // Randomly pick 5 items from demo data
-        favoriteItems.add(new ListingItem(
-                "Favorite Bike",
-                "$75",
-                "Great condition bike",
-                R.drawable.demo_image_1,
-                "user1",
-                "Alice Johnson",
-                "demo_image_1.png",
-                "demo_image_1.png,demo_image_2.png"
-        ));
-        favoriteItems.get(0).setFavorite(true);
+        FavoritesManager favManager = FavoritesManager.getInstance(getContext());
+        Set<String> favIds = favManager.getAllFavoriteIds();
 
-        favoriteItems.add(new ListingItem(
-                "Textbook - Physics",
-                "$40",
-                "Used but good",
-                R.drawable.demo_image_3,
-                "user2",
-                "Bob Smith",
-                "demo_image_3.png",
-                "demo_image_3.png"
-        ));
-        favoriteItems.get(1).setFavorite(true);
+        if (favIds.isEmpty()) {
+            // No favorites yet
+            favoriteItems.clear();
+            if (adapter != null) {
+                adapter.notifyDataSetChanged();
+            }
+            return;
+        }
 
-        favoriteItems.add(new ListingItem(
-                "Gaming Chair",
-                "$120",
-                "Super comfortable",
-                R.drawable.demo_image_4,
-                "user3",
-                "Carol White",
-                "demo_image_4.png",
-                "demo_image_4.png,demo_image_5.png"
-        ));
-        favoriteItems.get(2).setFavorite(true);
+        // Load all listings from API
+        boolean useHotspot = false;
+        String baseUrl = useHotspot
+                ? "http://192.168.137.1:8080/api/"
+                : "http://192.168.1.99:8080/api/";
 
-        favoriteItems.add(new ListingItem(
-                "Mini Fridge",
-                "$60",
-                "Perfect for dorms",
-                R.drawable.demo_image_2,
-                "user4",
-                "Dave Brown",
-                "demo_image_2.png",
-                "demo_image_2.png"
-        ));
-        favoriteItems.get(3).setFavorite(true);
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl(baseUrl)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build();
 
-        favoriteItems.add(new ListingItem(
-                "Desk Lamp",
-                "$15",
-                "LED, adjustable",
-                R.drawable.demo_image_0,
-                "user5",
-                "Eve Davis",
-                "demo_image_0.png",
-                "demo_image_0.png"
-        ));
-        favoriteItems.get(4).setFavorite(true);
+        ApiService api = retrofit.create(ApiService.class);
+
+        api.getListings().enqueue(new Callback<ListingsResponse>() {
+            @Override
+            public void onResponse(Call<ListingsResponse> call, Response<ListingsResponse> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().success) {
+                    favoriteItems.clear();
+                    // Filter only favorited items
+                    for (ListingItem item : response.body().data) {
+                        if (favIds.contains(String.valueOf(item.getId()))) {
+                            item.setFavorite(true);
+                            favoriteItems.add(item);
+                        }
+                    }
+                    if (adapter != null) {
+                        adapter.notifyDataSetChanged();
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ListingsResponse> call, Throwable t) {
+                Toast.makeText(getContext(), "Failed to load favorites: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 }

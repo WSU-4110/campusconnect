@@ -3,6 +3,7 @@ package com.example.campusconnect12;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -11,6 +12,8 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.viewpager2.widget.ViewPager2;
+
+import com.bumptech.glide.Glide;
 
 public class ListingDetailActivity extends AppCompatActivity {
 
@@ -50,34 +53,74 @@ public class ListingDetailActivity extends AppCompatActivity {
         descriptionView.setText(item.getDescription());
         sellerView.setText("Sold by: " + item.getDisplayName());
 
-        // Image ViewPager setup
+        // Image setup - just show placeholder for now
         viewPager = findViewById(R.id.image_viewpager);
         dotsContainer = findViewById(R.id.dots_container);
 
-        // Get all images from the item
-        int[] images = item.getImageResIdArray();
+        String imageUrl = item.getImageUrls();
 
-        ImagePagerAdapter adapter = new ImagePagerAdapter(images, position -> {
-            openFullscreenImage(images, position);
-        });
+        if (imageUrl != null && !imageUrl.isEmpty() && imageUrl.startsWith("http")) {
+            // Load image from URL using Glide into the ViewPager as ImageView
+            // Since ViewPager2 can't directly load URLs, we'll hide it and show a simple ImageView
+            viewPager.setVisibility(View.GONE);
+            dotsContainer.setVisibility(View.GONE);
 
-        viewPager.setAdapter(adapter);
-        setupDots(images.length);
+            // Create an ImageView dynamically since layout doesn't have one for single images
+            ImageView singleImageView = new ImageView(this);
+            singleImageView.setLayoutParams(new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    (int) (350 * getResources().getDisplayMetrics().density)
+            ));
+            singleImageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
 
-        viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
-            @Override
-            public void onPageSelected(int position) {
-                updateDots(position);
-            }
-        });
+            Glide.with(this)
+                    .load(imageUrl)
+                    .placeholder(R.drawable.demo_image_0)
+                    .error(R.drawable.demo_image_0)
+                    .into(singleImageView);
 
-        // Add Message Seller button handler
+            // Add to parent layout
+            ViewGroup parent = (ViewGroup) viewPager.getParent();
+            parent.addView(singleImageView, 0);
+
+        } else {
+            // Always use drawable placeholder
+            int[] images = new int[]{R.drawable.demo_image_0};
+            ImagePagerAdapter adapter = new ImagePagerAdapter(images, position -> {
+                openFullscreenImage(images, position);
+            });
+            viewPager.setAdapter(adapter);
+            setupDots(1); // Only 1 dot since we have 1 image
+
+            viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+                @Override
+                public void onPageSelected(int position) {
+                    updateDots(position);
+                }
+            });
+        }
+
+        // Message Seller button
         findViewById(R.id.button_contact).setOnClickListener(v -> {
             Intent intent = new Intent(this, ChatActivity.class);
             intent.putExtra("chat_name", item.getDisplayName());
             intent.putExtra("profile_pic", item.getImageResId());
             startActivity(intent);
         });
+
+        // Favorite button
+        View favButton = findViewById(R.id.buttonFavorite);
+        if (favButton != null) {
+            FavoritesManager favManager = FavoritesManager.getInstance(this);
+            boolean isFav = favManager.isFavorite(item.getId());
+            favButton.setSelected(isFav);
+
+            favButton.setOnClickListener(v -> {
+                boolean newState = favManager.toggleFavorite(item.getId());
+                favButton.setSelected(newState);
+                Toast.makeText(this, newState ? "Added to favorites" : "Removed from favorites", Toast.LENGTH_SHORT).show();
+            });
+        }
     }
 
     private void openFullscreenImage(int[] images, int position) {

@@ -25,6 +25,9 @@ public class ListingItem implements Serializable {
     @SerializedName("created_at")
     private String createdAt;
 
+    @SerializedName("image_url")
+    private String imageUrl;
+
     // For compatibility with existing code
     private int imageResId = R.drawable.demo_image_0; // Default image
     private String username = "";
@@ -55,7 +58,13 @@ public class ListingItem implements Serializable {
     public String getUsername() { return username; }
     public String getDisplayName() { return displayName != null && !displayName.isEmpty() ? displayName : "User " + userId; }
     public String getProfilePicUrl() { return profilePicUrl; }
-    public String getImageUrls() { return imageUrls; }
+    public String getImageUrls() {
+        // Return backend image_url if available
+        if (imageUrl != null && !imageUrl.isEmpty()) {
+            return imageUrl;
+        }
+        return imageUrls != null ? imageUrls : "";
+    }
     public boolean isFavorite() { return isFavorite; }
     public String getCampusLocation() { return campusLocation; }
 
@@ -64,5 +73,9 @@ public class ListingItem implements Serializable {
     public int[] getImageResIdArray() {
         // For now, return default image
         return new int[]{imageResId};
+    }
+
+    public int getUserId() {
+        return userId;
     }
 }
