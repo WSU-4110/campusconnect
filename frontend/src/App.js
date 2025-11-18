@@ -11,6 +11,7 @@ import Profile from "./pages/Profile";
 import MyListings from "./pages/MyListings";
 import Messages from "./pages/Messages";
 import { AuthProvider } from "./context/AuthContext";
+import MapView from "./pages/MapView";
 
 export default function App() {
   return (
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/my-listings" element={<MyListings />} />
             <Route path="/messages" element={<Messages />} />
+            <Route path="/map-view" element={<MapView />} />
           </Routes>
         </Router>
       </AuthProvider>

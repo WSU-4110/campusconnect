@@ -78,6 +78,26 @@ export default function Navbar() {
       {/* Right side - Actions */}
       <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
         <Link
+          to="/map-view"          
+          style={{
+            backgroundColor: "#7c3aed",
+            color: "white",
+            padding: "10px 18px",
+            borderRadius: "8px",
+            textDecoration: "none",
+            fontWeight: "600",
+            fontSize: "14px",
+            transition: "background-color 0.2s ease",
+          }}
+          onMouseOver={(e) => (e.target.style.backgroundColor = "#6d28d9")}
+          onMouseOut={(e) => (e.target.style.backgroundColor = "#7c3aed")}
+        >
+          
+
+          🗺️ Map View
+        </Link>
+
+        <Link
           to="/messages"
           style={{
             backgroundColor: "#7c3aed",
