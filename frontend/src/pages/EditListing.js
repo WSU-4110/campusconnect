@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { storage } from "../firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
@@ -266,8 +266,9 @@ export default function EditListing() {
             {submitting ? "Updating..." : uploading ? "Uploading Image..." : "Update Listing"}
           </button>
 
-          <Link
-            to={`/listing/${id}`}
+          <button
+            type="button"
+            onClick={() => navigate(-2)}
             style={{
               flex: 1,
               backgroundColor: "#6c757d",
@@ -276,15 +277,13 @@ export default function EditListing() {
               fontSize: "16px",
               fontWeight: "bold",
               textAlign: "center",
-              textDecoration: "none",
+              border: "none",
               borderRadius: "8px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
+              cursor: "pointer",
             }}
           >
             Cancel
-          </Link>
+          </button>
         </div>
       </form>
     </div>

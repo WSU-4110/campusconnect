@@ -232,7 +232,7 @@ export default function ListingDetail() {
             <div style={{ display: "flex", gap: 12 }}>
 
               <button
-                onClick={() => isOwner ? navigate('/my-listings') : navigate(-1)}
+                onClick={() => navigate(-1)}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -260,7 +260,7 @@ export default function ListingDetail() {
                   e.currentTarget.style.boxShadow = "0 4px 12px rgba(59, 130, 246, 0.3)";
                 }}
               >
-                <span>←</span> {isOwner ? "Back to My Listings" : "Back to Listings"}
+                <span>←</span> Back
               </button>
 
               {isOwner && (
