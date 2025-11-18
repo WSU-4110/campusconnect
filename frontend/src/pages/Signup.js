@@ -9,6 +9,7 @@ export default function Signup() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [profileImage, setProfileImage] = useState(null);
+  const [moderator, setModerator] = useState(false);
   const navigate = useNavigate();
 
   const handleSignup = async (e) => {
@@ -55,7 +56,8 @@ export default function Signup() {
               uid: user.uid,
               email: user.email,
               name: user.displayName || user.email?.split("@")[0] || "User",
-              profile_image: uploadedPhotoURL
+              profile_image: uploadedPhotoURL,
+              moderator: moderator ? 1 : 0
             })
           });
           
@@ -275,6 +277,18 @@ export default function Signup() {
                 e.target.style.boxShadow = "none";
               }}
             />
+          </div>
+
+          <div style={{ marginBottom: "20px" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.9rem", color: "#374151" }}>
+              <input
+                type="checkbox"
+                checked={moderator}
+                onChange={(e) => setModerator(e.target.checked)}
+                style={{ width: "16px", height: "16px" }}
+              />
+              Make me a moderator (demo)
+            </label>
           </div>
 
           <button

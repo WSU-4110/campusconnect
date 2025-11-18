@@ -53,7 +53,7 @@ try {
         $stmt->execute();
         
         // Fetch updated user
-        $stmt = $conn->prepare("SELECT id, email, name, profile_image, verified, created_at FROM users WHERE id = :user_id");
+        $stmt = $conn->prepare("SELECT id, email, name, profile_image, verified, created_at, moderator FROM users WHERE id = :user_id");
         $stmt->bindParam(':user_id', $user_id, PDO::PARAM_STR);
         $stmt->execute();
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -77,7 +77,7 @@ try {
         }
         
         // Get user basic info
-        $stmt = $conn->prepare("SELECT id, email, name, profile_image, verified, created_at FROM users WHERE id = :user_id");
+        $stmt = $conn->prepare("SELECT id, email, name, profile_image, verified, created_at, moderator FROM users WHERE id = :user_id");
         $stmt->bindParam(':user_id', $user_id, PDO::PARAM_STR);
         $stmt->execute();
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -100,14 +100,14 @@ try {
                 $insertStmt->execute();
                 
                 // Fetch the newly created user
-                $stmt = $conn->prepare("SELECT id, email, name, profile_image, verified, created_at FROM users WHERE id = :user_id");
+                $stmt = $conn->prepare("SELECT id, email, name, profile_image, verified, created_at, moderator FROM users WHERE id = :user_id");
                 $stmt->bindParam(':user_id', $user_id, PDO::PARAM_STR);
                 $stmt->execute();
                 $user = $stmt->fetch(PDO::FETCH_ASSOC);
             } catch (PDOException $e) {
                 // If insert fails (e.g., duplicate email), try to fetch by email
                 if (strpos($e->getMessage(), 'Duplicate entry') !== false) {
-                    $emailStmt = $conn->prepare("SELECT id, email, name, profile_image, verified, created_at FROM users WHERE email = :email");
+                    $emailStmt = $conn->prepare("SELECT id, email, name, profile_image, verified, created_at, moderator FROM users WHERE email = :email");
                     $emailStmt->bindParam(':email', $email, PDO::PARAM_STR);
                     $emailStmt->execute();
                     $existingUser = $emailStmt->fetch(PDO::FETCH_ASSOC);

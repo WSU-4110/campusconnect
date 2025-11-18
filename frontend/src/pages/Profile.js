@@ -275,7 +275,12 @@ export default function Profile() {
               </div>
             ) : (
               <>
-                <h2 style={userName}>{userInfo?.name || "User"}</h2>
+                <div style={nameRow}>
+                  <h2 style={userName}>{userInfo?.name || "User"}</h2>
+                  {Number(userInfo?.moderator) === 1 && (
+                    <span style={moderatorBadge}>Moderator</span>
+                  )}
+                </div>
                 <button onClick={() => setEditing(true)} style={editButton}>
                   ✏️ Edit Profile
                 </button>
@@ -468,11 +473,29 @@ const userInfoSection = {
   flex: 1,
 };
 
+const nameRow = {
+  display: "flex",
+  alignItems: "center",
+  gap: "12px",
+  flexWrap: "wrap",
+};
+
 const userName = {
   fontSize: "28px",
   fontWeight: "700",
   margin: "0 0 8px 0",
   color: "#111827",
+};
+
+const moderatorBadge = {
+  backgroundColor: "#fef3c7",
+  color: "#b45309",
+  borderRadius: "999px",
+  padding: "4px 12px",
+  fontSize: "12px",
+  fontWeight: "700",
+  textTransform: "uppercase",
+  letterSpacing: "0.08em",
 };
 
 const userEmail = {

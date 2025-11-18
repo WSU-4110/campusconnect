@@ -14,8 +14,35 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
-      setLoading(false);
+      if (firebaseUser) {
+        fetch(`http://localhost:8080/api/user_profile.php?user_id=${firebaseUser.uid}`)
+          .then(res => res.json())
+          .then(data => {
+            const profile = data?.data?.user || data;
+            setUser({
+              uid: firebaseUser.uid,
+              email: firebaseUser.email,
+              name: profile?.name || firebaseUser.displayName || "",
+              moderator: profile?.moderator ?? 0,
+              verified: profile?.verified ?? 0,
+              profile_image: profile?.profile_image ?? null
+            });
+            setLoading(false);
+          })
+          .catch(() => {
+            // fallback to firebase only
+            setUser({
+              uid: firebaseUser.uid,
+              email: firebaseUser.email,
+              name: firebaseUser.displayName || "",
+              moderator: 0
+            });
+            setLoading(false);
+          });
+      } else {
+        setUser(null);
+        setLoading(false);
+      }
     });
 
     return unsubscribe;

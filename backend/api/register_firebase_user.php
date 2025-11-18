@@ -15,6 +15,7 @@ $data = json_decode(file_get_contents("php://input"), true);
 $uid = $data['uid'] ?? null;
 $email = $data['email'] ?? null;
 $name = $data['name'] ?? null;
+$moderator = $data['moderator'] ?? 0;
 
 if (!$uid || !$email) {
   http_response_code(400);
@@ -51,11 +52,12 @@ try {
       ]);
     } else {
       // Insert new Firebase user
-      $insert = $db->prepare("INSERT INTO users (id, email, name, password_hash, verified) VALUES (:id, :email, :name, 'FIREBASE_USER', 1)");
+      $insert = $db->prepare("INSERT INTO users (id, email, name, password_hash, verified, moderator) VALUES (:id, :email, :name, 'FIREBASE_USER', 1, :moderator)");
       $insert->execute([
         ':id' => $uid,
         ':email' => $email,
-        ':name' => $name ?? 'Unknown User'
+        ':name' => $name ?? 'Unknown User',
+        ':moderator' => $moderator
       ]);
     }
   } else {
@@ -67,7 +69,18 @@ try {
     ]);
   }
 
-  echo json_encode(["success" => true]);
+  // Fetch the full user record
+  $fetch = $db->prepare("SELECT id, email, name, verified, moderator FROM users WHERE id = :id");
+  $fetch->execute([':id' => $uid]);
+  $user = $fetch->fetch(PDO::FETCH_ASSOC);
+  echo json_encode([
+    "success" => true,
+    "id" => $user['id'],
+    "email" => $user['email'],
+    "name" => $user['name'],
+    "verified" => $user['verified'],
+    "moderator" => (int)$user['moderator']
+  ]);
 } catch (PDOException $e) {
   http_response_code(500);
   echo json_encode([

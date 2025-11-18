@@ -72,7 +72,7 @@ export default function ListingDetail() {
       const response = await fetch("http://localhost:8080/api/delete_listing.php", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: parseInt(id) }),
+        body: JSON.stringify({ id: parseInt(id), user_id: user.uid }),
       });
 
       const data = await response.json();
@@ -133,6 +133,7 @@ export default function ListingDetail() {
     );
 
   const isOwner = user && listing.user_id && user.uid === listing.user_id;
+  const isModerator = user && user.moderator === 1;
 
   return (
     <div style={{ maxWidth: 1100, margin: "40px auto", padding: "0 20px" }}>
@@ -262,7 +263,7 @@ export default function ListingDetail() {
                 <span>←</span> {isOwner ? "Back to My Listings" : "Back to Listings"}
               </Link>
 
-              {isOwner && (
+              {(isOwner || isModerator) && (
                 <>
                 <Link
                   to={`/edit/${id}`}
