@@ -289,6 +289,7 @@ export default function Messages() {
                   type="text"
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
+                  maxLength={600}
                   placeholder="Type a message..."
                   style={messageInputStyle}
                   disabled={sending}

@@ -108,6 +108,7 @@ export default function CreateListing() {
             name="title"
             value={formData.title}
             onChange={handleChange}
+            maxLength={100}
             required
           />
         </div>
@@ -119,6 +120,7 @@ export default function CreateListing() {
             name="description"
             value={formData.description}
             onChange={handleChange}
+            maxLength={1000}
             required
             rows="4"
           />
@@ -133,6 +135,7 @@ export default function CreateListing() {
             value={formData.price}
             onChange={handleChange}
             min="0"
+            max="9999"
             step="1"
           />
         </div>

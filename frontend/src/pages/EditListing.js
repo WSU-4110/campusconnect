@@ -138,6 +138,7 @@ export default function EditListing() {
             name="title"
             value={formData.title}
             onChange={handleChange}
+            maxLength={100}
             required
             style={{
               width: "100%",
@@ -157,6 +158,7 @@ export default function EditListing() {
             name="description"
             value={formData.description}
             onChange={handleChange}
+            maxLength={1000}
             required
             rows="4"
             style={{
@@ -180,6 +182,7 @@ export default function EditListing() {
             value={formData.price}
             onChange={handleChange}
             min="0"
+            max="9999"
             step="0.01"
             style={{
               width: "100%",
