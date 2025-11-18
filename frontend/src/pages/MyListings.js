@@ -47,51 +47,64 @@ export default function MyListings() {
         <span style={listingCount}>{listings.length} {listings.length === 1 ? 'listing' : 'listings'}</span>
       </div>
 
-      <div style={gridContainer}>
+      <div style={listContainer}>
         {listings.map((item) => (
-          <div key={item.id} style={cardWrapper}>
-            <Link to={`/listing/${item.id}`} style={card}>
-              <img
-                src={item.image_url}
-                alt={item.title}
-                style={image}
-                onError={(e) => (e.target.style.display = "none")}
-              />
-              <div style={cardContent}>
+          <Link
+            key={item.id}
+            to={`/listing/${item.id}`}
+            style={horizontalBar}
+          >
+            {/* Image Section */}
+            {item.image_url && (
+              <div style={imageContainer}>
+                <img
+                  src={item.image_url}
+                  alt={item.title}
+                  style={image}
+                  onError={(e) => {
+                    e.target.style.display = "none";
+                    e.target.parentElement.style.display = "none";
+                  }}
+                />
+              </div>
+            )}
+
+            {/* Content Section */}
+            <div style={contentSection}>
+              <div style={textContent}>
                 <h3 style={title}>{item.title}</h3>
                 <p style={price}>
                   {parseFloat(item.price) === 0 ? "Free" : `$${item.price}`}
                 </p>
-                <p style={desc}>{item.description}</p>
+                <p style={description}>{item.description}</p>
+                <p style={location}>
+                  <strong>📍 Location:</strong> {item.campus_location}
+                </p>
               </div>
-            </Link>
-          </div>
+            </div>
+          </Link>
         ))}
       </div>
     </div>
   );
 }
 
-const gridContainer = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
-  gap: "24px",
-  padding: "40px",
-};
-
 const pageContainer = {
-  padding: "40px",
+  padding: "40px 20px",
+  fontFamily: "Arial",
+  maxWidth: "1200px",
+  margin: "0 auto",
 };
 
 const headerBar = {
   display: "flex",
   justifyContent: "space-between",
   alignItems: "center",
-  marginBottom: "24px",
+  marginBottom: "30px",
 };
 
 const headerTitle = {
-  fontSize: "24px",
+  fontSize: "32px",
   fontWeight: "700",
   margin: 0,
   color: "#111827",
@@ -100,57 +113,89 @@ const headerTitle = {
 const listingCount = {
   fontSize: "16px",
   color: "#6b7280",
+  fontWeight: "500",
 };
 
-const cardWrapper = {
+const listContainer = {
   display: "flex",
   flexDirection: "column",
+  gap: "15px",
 };
 
-const card = {
-  display: "flex",
-  flexDirection: "column",
-  borderRadius: "12px",
+const horizontalBar = {
+  border: "1px solid #ddd",
+  borderRadius: "10px",
   backgroundColor: "white",
-  boxShadow: "0 4px 10px rgba(0,0,0,0.08)",
+  boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
+  overflow: "hidden",
+  display: "flex",
+  flexDirection: "row",
+  transition: "box-shadow 0.2s ease, transform 0.2s ease",
   textDecoration: "none",
   color: "inherit",
-  overflow: "hidden",
-  transition: "transform 0.2s ease, box-shadow 0.2s ease",
-  flex: 1,
+  cursor: "pointer",
+  height: "200px",
+};
+
+const imageContainer = {
+  width: "200px",
+  height: "200px",
+  flexShrink: 0,
 };
 
 const image = {
   width: "100%",
-  height: "200px",
+  height: "100%",
   objectFit: "cover",
 };
 
-const cardContent = {
-  padding: "16px",
+const contentSection = {
+  display: "flex",
+  flex: 1,
+  padding: "20px",
+};
+
+const textContent = {
+  flex: 1,
 };
 
 const title = {
-  fontSize: "18px",
+  fontSize: "20px",
   fontWeight: "600",
-  marginBottom: "6px",
+  marginTop: 0,
+  marginBottom: "8px",
+  color: "#111827",
 };
 
 const price = {
   color: "#16a34a",
   fontWeight: "700",
-  marginBottom: "6px",
+  fontSize: "18px",
+  marginBottom: "8px",
 };
 
-const desc = {
+const description = {
   fontSize: "14px",
   color: "#4b5563",
+  marginBottom: "8px",
+  lineHeight: "1.5",
+  overflow: "hidden",
+  display: "-webkit-box",
+  WebkitLineClamp: 3,
+  WebkitBoxOrient: "vertical",
+};
+
+const location = {
+  color: "#888",
+  fontSize: "14px",
+  marginTop: "8px",
 };
 
 const loadingText = {
   textAlign: "center",
   padding: "40px",
   fontSize: "18px",
+  color: "#6b7280",
 };
 
 const emptyContainer = {

@@ -128,7 +128,7 @@ const avatarButtonStyle = {
 
 const dropdownStyle = {
   position: "absolute",
-  top: "48px",
+  top: "42px",
   right: 0,
   backgroundColor: "white",
   border: "1px solid #ddd",
