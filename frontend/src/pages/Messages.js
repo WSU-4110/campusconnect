@@ -224,12 +224,12 @@ export default function Messages() {
                   }}
                 >
                   <div style={conversationHeaderStyle}>
-                    <h3 style={conversationUserNameStyle}>{conv.other_user_name || 'Unknown User'}</h3>
+                    <h3 style={conversationUserNameStyle}>{conv.listing_title || 'Untitled Listing'}</h3>
                     <span style={conversationTimeStyle}>
                       {formatTime(conv.last_message_time)}
                     </span>
                   </div>
-                  <p style={conversationListingStyle}>{conv.listing_title || 'Untitled Listing'}</p>
+                  <p style={conversationListingStyle}>{conv.other_user_name || 'Unknown User'}</p>
                   <p style={conversationPreviewStyle}>
                     {conv.last_message || "No messages yet"}
                   </p>
