@@ -192,6 +192,7 @@ export default function Signup() {
                 borderRadius: "10px",
                 border: "2px solid #e5e7eb",
                 fontSize: "0.9rem",
+                boxSizing: "border-box"
               }}
             />
           </div>

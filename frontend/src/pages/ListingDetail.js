@@ -231,8 +231,8 @@ export default function ListingDetail() {
 
             <div style={{ display: "flex", gap: 12 }}>
 
-              <Link
-                to={isOwner ? "/my-listings" : "/"}
+              <button
+                onClick={() => isOwner ? navigate('/my-listings') : navigate(-1)}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -240,13 +240,14 @@ export default function ListingDetail() {
                   padding: "12px 28px",
                   backgroundColor: "#3b82f6",
                   color: "#fff",
+                  border: "none",
                   borderRadius: 10,
-                  textDecoration: "none",
                   fontWeight: "600",
                   fontSize: "1rem",
                   boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)",
                   transition: "all 0.3s ease",
-                  width: "fit-content"
+                  width: "fit-content",
+                  cursor: "pointer"
                 }}
                 onMouseEnter={e => {
                   e.currentTarget.style.backgroundColor = "#2563eb";
@@ -260,7 +261,7 @@ export default function ListingDetail() {
                 }}
               >
                 <span>←</span> {isOwner ? "Back to My Listings" : "Back to Listings"}
-              </Link>
+              </button>
 
               {isOwner && (
                 <>

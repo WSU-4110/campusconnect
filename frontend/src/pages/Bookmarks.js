@@ -68,7 +68,7 @@ export default function Bookmarks() {
       ) : bookmarks.length === 0 ? (
         <div style={emptyState}>
           <p>You haven't bookmarked anything yet.</p>
-          <Link to="/listings" style={{ color: "#2563eb", fontWeight: "600" }}>
+          <Link to="/" style={{ color: "#2563eb", fontWeight: "600" }}>
             Browse Listings →
           </Link>
         </div>
